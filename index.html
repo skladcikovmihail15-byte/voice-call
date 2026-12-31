@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Звонок</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181c24;
+      --border: #2a3140;
+      --text: #f1f4f9;
+      --muted: #93a0b4;
+      --accent: #4f8cff;
+      --green: #2ecc71;
+      --red: #ff5c5c;
+      --amber: #f5b041;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .dot.wait { background: var(--amber); animation: pulse 1.2s infinite; }
+    .dot.err { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .timer {
+      font-size: 38px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      margin: -4px 0 4px;
+    }
+
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      transition: transform 0.06s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.secondary { background: #262c38; color: var(--text); }
+    .btn.danger { background: var(--red); }
+    .btn.green { background: var(--green); color: #0b1910; }
+    .btn.muted { background: #5a3c19; color: #ffe4b5; }
+
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0d1016;
+      color: var(--text);
+      font-size: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+      padding: 10px;
+      resize: none;
+      word-break: break-all;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="status">Готово</span>
+    </div>
+
+    <div class="timer" id="timer">00:00</div>
+
+    <!-- Начало -->
+    <div id="homeView" style="display:flex;flex-direction:column;gap:12px;">
+      <button class="btn" id="startBtn">Позвать</button>
+      <textarea id="pasteIn" placeholder="Или вставь код / ссылку сюда"></textarea>
+      <button class="btn secondary hidden" id="pasteGoBtn">Подключиться</button>
+    </div>
+
+    <!-- Ожидание ответа -->
+    <div id="waitAnswerView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <p class="hint">Ссылка скопирована. Отправь её девушке.</p>
+      <button class="btn secondary" id="copyOfferBtn">Скопировать ссылку ещё раз</button>
+      <textarea id="answerIn" placeholder="Вставь ответ от неё сюда"></textarea>
+      <button class="btn green" id="connectBtn">Соединить</button>
+      <button class="btn secondary" id="cancelBtn1">Отмена</button>
+    </div>
+
+    <!-- Входящий вызов по ссылке -->
+    <div id="incomingView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <p class="hint">Тебя зовут в голосовой звонок.</p>
+      <button class="btn green" id="acceptBtn">Ответить</button>
+    </div>
+
+    <!-- Отправка ответа -->
+    <div id="sendAnswerView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <p class="hint">Ответ скопирован. Отправь его обратно и не закрывай страницу.</p>
+      <button class="btn secondary" id="copyAnswerBtn">Скопировать ответ ещё раз</button>
+      <button class="btn danger" id="cancelBtn2">Отмена</button>
+    </div>
+
+    <!-- В звонке -->
+    <div id="callView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="row">
+        <button class="btn secondary" id="muteBtn">Микр. вкл</button>
+        <button class="btn danger" id="hangupBtn">Сбросить</button>
+      </div>
+    </div>
+
+    <p class="hint" id="msg"></p>
+  </main>
+
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <script>
+    const ICE = {
+      iceServers: [{
+        urls: [
+          'stun:stun.sipnet.ru:3478',
+          'stun:stun.stunprotocol.org:3478',
+          'stun:stun.l.google.com:19302',
+          'stun:stun.cloudflare.com:3478',
+        ],
+      }],
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const dot = $('dot');
+    const statusEl = $('status');
+    const timerEl = $('timer');
+    const msgEl = $('msg');
+    const remoteAudio = $('remoteAudio');
+
+    const views = {
+      home: $('homeView'),
+      waitAnswer: $('waitAnswerView'),
+      incoming: $('incomingView'),
+      sendAnswer: $('sendAnswerView'),
+      call: $('callView'),
+    };
+
+    let pc = null;
+    let stream = null;
+    let muted = false;
+    let timerId = null;
+    let startedAt = 0;
+    let offerUrl = '';
+    let answerCode = '';
+    let incomingOfferCode = '';
+
+    function show(name) {
+      Object.entries(views).forEach(([k, el]) => {
+        el.classList.toggle('hidden', k !== name);
+      });
+    }
+
+    function setStatus(text, kind = '') {
+      statusEl.textContent = text;
+      dot.className = 'dot' + (kind ? ' ' + kind : '');
+    }
+
+    function note(text) {
+      msgEl.textContent = text || '';
+    }
+
+    function startTimer() {
+      if (timerId) return;
+      startedAt = Date.now();
+      timerId = setInterval(() => {
+        const s = Math.floor((Date.now() - startedAt) / 1000);
+        timerEl.textContent =
+          String(Math.floor(s / 60)).padStart(2, '0') + ':' +
+          String(s % 60).padStart(2, '0');
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerId);
+      timerId = null;
+      timerEl.textContent = '00:00';
+    }
+
+    async function copy(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function toB64(bytes) {
+      let s = '';
+      for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function fromB64(b64) {
+      const p = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+      const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + p);
+      const out = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+      return out;
+    }
+
+    async function encode(obj) {
+      const raw = new TextEncoder().encode(JSON.stringify(obj));
+      if ('CompressionStream' in window) {
+        const cs = new CompressionStream('deflate-raw');
+        const w = cs.writable.getWriter();
+        w.write(raw);
+        w.close();
+        return 'z:' + toB64(new Uint8Array(await new Response(cs.readable).arrayBuffer()));
+      }
+      return 'r:' + toB64(raw);
+    }
+
+    async function decode(input) {
+      let s = input.trim();
+      if (s.includes('#')) s = s.slice(s.indexOf('#') + 1);
+      if (s.startsWith('o=') || s.startsWith('a=')) s = s.slice(2);
+      if (s.startsWith('z:')) {
+        const ds = new DecompressionStream('deflate-raw');
+        const w = ds.writable.getWriter();
+        w.write(fromB64(s.slice(2)));
+        w.close();
+        return JSON.parse(await new Response(ds.readable).text());
+      }
+      if (s.startsWith('r:')) {
+        return JSON.parse(new TextDecoder().decode(fromB64(s.slice(2))));
+      }
+      return JSON.parse(s);
+    }
+
+    function waitIce(peer, ms = 5000) {
+      if (peer.iceGatheringState === 'complete') return Promise.resolve();
+      return new Promise((resolve) => {
+        const done = () => {
+          clearTimeout(t);
+          peer.removeEventListener('icegatheringstatechange', onChange);
+          resolve();
+        };
+        const onChange = () => {
+          if (peer.iceGatheringState === 'complete') done();
+        };
+        const t = setTimeout(done, ms);
+        peer.addEventListener('icegatheringstatechange', onChange);
+      });
+    }
+
+    async function getMic() {
+      if (stream) return stream;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Нужен HTTPS для доступа к микрофону.');
+      }
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+      return stream;
+    }
+
+    function makePc() {
+      if (pc) pc.close();
+      pc = new RTCPeerConnection(ICE);
+      pc.ontrack = (e) => {
+        remoteAudio.srcObject = e.streams[0];
+        remoteAudio.play().catch(() => {});
+      };
+      const onState = () => {
+        const st = pc.connectionState;
+        if (st === 'connected' || pc.iceConnectionState === 'connected') {
+          setStatus('На связи', 'ok');
+          note('');
+          show('call');
+          startTimer();
+        } else if (st === 'failed') {
+          setStatus('Не соединилось', 'err');
+          note('Попробуйте оба с Wi-Fi.');
+        } else if (st === 'disconnected') {
+          setStatus('Переподключение...', 'wait');
+        }
+      };
+      pc.onconnectionstatechange = onState;
+      pc.oniceconnectionstatechange = onState;
+      return pc;
+    }
+
+    function reset() {
+      if (pc) { pc.close(); pc = null; }
+      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+      remoteAudio.srcObject = null;
+      muted = false;
+      $('muteBtn').textContent = 'Микр. вкл';
+      $('muteBtn').classList.remove('muted');
+      $('answerIn').value = '';
+      $('pasteIn').value = '';
+      $('pasteGoBtn').classList.add('hidden');
+      stopTimer();
+      setStatus('Готово', '');
+      note('');
+      history.replaceState(null, '', location.pathname);
+      show('home');
+    }
+
+    async function createOffer() {
+      setStatus('Создаю...', 'wait');
+      note('');
+      try {
+        const mic = await getMic();
+        const peer = makePc();
+        mic.getTracks().forEach((t) => peer.addTrack(t, mic));
+        await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
+        await waitIce(peer);
+        const code = await encode(peer.localDescription);
+        offerUrl = location.origin + location.pathname + '#o=' + code;
+        const ok = await copy(offerUrl);
+        show('waitAnswer');
+        setStatus('Жду ответ', 'wait');
+        note(ok ? 'Ссылка в буфере.' : 'Нажми «Скопировать ссылку ещё раз».');
+      } catch (e) {
+        setStatus('Ошибка', 'err');
+        note(e.message || 'Нет доступа к микрофону.');
+      }
+    }
+
+    async function answerOffer(rawCode) {
+      setStatus('Отвечаю...', 'wait');
+      note('');
+      try {
+        const desc = await decode(rawCode);
+        const mic = await getMic();
+        const peer = makePc();
+        mic.getTracks().forEach((t) => peer.addTrack(t, mic));
+        await peer.setRemoteDescription(desc);
+        await peer.setLocalDescription(await peer.createAnswer());
+        await waitIce(peer);
+        answerCode = await encode(peer.localDescription);
+        const ok = await copy(answerCode);
+        show('sendAnswer');
+        setStatus('Жду соединения', 'wait');
+        note(ok ? 'Ответ в буфере.' : 'Нажми «Скопировать ответ ещё раз».');
+      } catch (e) {
+        setStatus('Ошибка', 'err');
+        note(e.message || 'Неверный код.');
+      }
+    }
+
+    async function applyAnswer(rawCode) {
+      if (!pc) return;
+      try {
+        const desc = await decode(rawCode);
+        await pc.setRemoteDescription(desc);
+        setStatus('Соединяю...', 'wait');
+        note('');
+      } catch {
+        note('Неверный ответ.');
+      }
+    }
+
+    $('startBtn').onclick = createOffer;
+    $('copyOfferBtn').onclick = async () => note((await copy(offerUrl)) ? 'Скопировано.' : 'Не вышло скопировать.');
+    $('connectBtn').onclick = () => applyAnswer($('answerIn').value);
+    $('acceptBtn').onclick = () => answerOffer(incomingOfferCode);
+    $('copyAnswerBtn').onclick = async () => note((await copy(answerCode)) ? 'Скопировано.' : 'Не вышло скопировать.');
+    $('cancelBtn1').onclick = reset;
+    $('cancelBtn2').onclick = reset;
+    $('hangupBtn').onclick = reset;
+
+    $('pasteIn').oninput = () => {
+      $('pasteGoBtn').classList.toggle('hidden', !$('pasteIn').value.trim());
+    };
+    $('pasteGoBtn').onclick = () => {
+      const val = $('pasteIn').value.trim();
+      if (!val) return;
+      answerOffer(val);
+    };
+
+    $('muteBtn').onclick = () => {
+      if (!stream) return;
+      muted = !muted;
+      stream.getAudioTracks().forEach((t) => (t.enabled = !muted));
+      $('muteBtn').textContent = muted ? 'Микр. выкл' : 'Микр. вкл';
+      $('muteBtn').classList.toggle('muted', muted);
+    };
+
+    // Автоматический вход по ссылке #o=...
+    if (location.hash.startsWith('#o=')) {
+      incomingOfferCode = location.hash;
+      setStatus('Входящий звонок', 'wait');
+      show('incoming');
+    }
+  </script>
+</body>
+</html>
