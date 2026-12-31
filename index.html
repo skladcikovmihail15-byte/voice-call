@@ -1273,15 +1273,24 @@
       msgEl.textContent = text || '';
     }
 
-    function startTimer() {
+    function startTimer(fromTs = 0) {
       if (timerId) return;
-      startedAt = Date.now();
-      timerId = setInterval(() => {
-        const s = Math.floor((Date.now() - startedAt) / 1000);
+      startedAt = fromTs || Date.now();
+      try {
+        const s = JSON.parse(sessionStorage.getItem('vcall_session') || '{}');
+        if (s.roomId) {
+          s.startedAt = startedAt;
+          sessionStorage.setItem('vcall_session', JSON.stringify(s));
+        }
+      } catch {}
+      const render = () => {
+        const s = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
         timerEl.textContent =
           String(Math.floor(s / 60)).padStart(2, '0') + ':' +
           String(s % 60).padStart(2, '0');
-      }, 1000);
+      };
+      render();
+      timerId = setInterval(render, 1000);
     }
 
     function stopTimer() {
@@ -1301,7 +1310,20 @@
 
     function ensureAudioCtx() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+        if (audioCtx.state === 'suspended') {
+          note('Кликни в любом месте страницы, чтобы включить звук.');
+          const unlock = () => {
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            if (msgEl.textContent.includes('Кликни')) note('');
+            window.removeEventListener('pointerdown', unlock);
+            window.removeEventListener('keydown', unlock);
+          };
+          window.addEventListener('pointerdown', unlock, { once: true });
+          window.addEventListener('keydown', unlock, { once: true });
+        }
+      }
       return audioCtx;
     }
 
@@ -1351,8 +1373,26 @@
       }
     }
 
+    let chatHistory = [];
+
+    function saveChatHistory() {
+      if (!roomId) return;
+      try { sessionStorage.setItem('vcall_chat_' + roomId, JSON.stringify(chatHistory.slice(-80))); } catch {}
+    }
+
+    function restoreChatHistory(rid) {
+      if (!rid) return;
+      try {
+        const list = JSON.parse(sessionStorage.getItem('vcall_chat_' + rid) || '[]');
+        if (Array.isArray(list) && list.length) {
+          chatHistory = [];
+          list.forEach((item) => appendChat(item.text, item.me, item.time, true));
+        }
+      } catch {}
+    }
+
     // --- Chat (Telegram-style bottom-aligned, grouped bubbles, inline time + checks) ---
-    function appendChat(text, isMe) {
+    function appendChat(text, isMe, customTime = '', silent = false) {
       chatEmpty.classList.add('hidden');
       chatSpacer.classList.remove('hidden');
       const box = document.createElement('div');
@@ -1380,16 +1420,19 @@
       const meta = document.createElement('span');
       meta.className = 'chat-meta';
       const d = new Date();
-      const timeStr = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      const timeStr = customTime || (String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
       meta.textContent = isMe ? `${timeStr} ✓✓` : timeStr;
       box.appendChild(meta);
 
       chatLog.insertBefore(box, typingBubble);
-      chatLog.scrollTo({ top: chatLog.scrollHeight, behavior: 'smooth' });
+      chatLog.scrollTo({ top: chatLog.scrollHeight, behavior: silent ? 'auto' : 'smooth' });
       lastChatMe = isMe;
       lastChatEl = box;
 
-      if (!isMe) {
+      chatHistory.push({ text, me: isMe, time: timeStr });
+      if (!silent) saveChatHistory();
+
+      if (!isMe && !silent) {
         setRemoteTyping(false);
         if (chatDrawer.classList.contains('closed')) unreadDot.classList.add('show');
       }
@@ -2332,7 +2375,7 @@
       }
     }
 
-    async function hostRoom(reuseRoomId = '') {
+    async function hostRoom(reuseRoomId = '', prevStartedAt = 0) {
       role = 'host';
       peerHungUp = false;
       lastOfferAt = 0;
@@ -2345,16 +2388,20 @@
       roomId = reuseRoomId || genRoom();
       roomUrl = location.origin + location.pathname + '#r=' + roomId;
       history.replaceState(null, '', '#r=' + roomId);
-      try { sessionStorage.setItem('vcall_session', JSON.stringify({ roomId, role: 'host' })); } catch {}
-      setStatus('Подключаю канал...', 'wait');
+      try { sessionStorage.setItem('vcall_session', JSON.stringify({ roomId, role: 'host', startedAt: prevStartedAt || startedAt || 0 })); } catch {}
+      setStatus(reuseRoomId ? 'Возвращаюсь в звонок...' : 'Подключаю канал...', 'wait');
       note('');
       try {
         await setupMic();
         mqtt = await openMqtt('vcall/' + roomId, onSignal);
         if (reuseRoomId) {
-          mqtt.publish({ t: 'host-back', from: myClientId });
-          show('hostWait');
-          renderQr(roomUrl);
+          if (prevStartedAt) startTimer(prevStartedAt);
+          restoreChatHistory(roomId);
+          show('call');
+          const pingGuest = () => mqtt && mqtt.publish({ t: 'host-back', from: myClientId });
+          pingGuest();
+          clearInterval(joinRetryId);
+          joinRetryId = setInterval(pingGuest, 2500);
           setStatus('Возвращаюсь в звонок...', 'wait');
           armConnectTimeout();
         } else {
@@ -2372,25 +2419,30 @@
       }
     }
 
-    async function guestJoin() {
+    async function guestJoin(prevStartedAt = 0) {
       role = 'guest';
       peerHungUp = false;
       iceRestartAttempts = 0;
       seenMsgIds.clear();
       pendingCandidates = [];
-      try { sessionStorage.setItem('vcall_session', JSON.stringify({ roomId, role: 'guest' })); } catch {}
+      try { sessionStorage.setItem('vcall_session', JSON.stringify({ roomId, role: 'guest', startedAt: prevStartedAt || startedAt || 0 })); } catch {}
       $('guestAcceptBtn').disabled = true;
-      setStatus('Подключаюсь...', 'wait');
+      setStatus(prevStartedAt ? 'Возвращаюсь в звонок...' : 'Подключаюсь...', 'wait');
       note('');
       try {
         await setupMic();
+        if (prevStartedAt) {
+          startTimer(prevStartedAt);
+          restoreChatHistory(roomId);
+          show('call');
+        }
         if (!mqtt) mqtt = await openMqtt('vcall/' + roomId, onSignal);
         const sendJoin = () => mqtt && mqtt.publish({ t: 'join', from: myClientId });
         sendJoin();
         clearInterval(joinRetryId);
-        joinRetryId = setInterval(sendJoin, 3500);
+        joinRetryId = setInterval(sendJoin, 2500);
         armConnectTimeout();
-        setStatus('Соединяю...', 'wait');
+        setStatus(prevStartedAt ? 'Возвращаюсь в звонок...' : 'Соединяю...', 'wait');
       } catch (e) {
         $('guestAcceptBtn').disabled = false;
         setStatus('Ошибка', 'err');
@@ -2413,6 +2465,7 @@
       }
 
       if (role === 'host' && msg.t === 'join') {
+        clearInterval(joinRetryId);
         if (makingOffer) return;
         const now = Date.now();
         const isActive = pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected');
@@ -2559,7 +2612,11 @@
     }
 
     function reset() {
-      try { sessionStorage.removeItem('vcall_session'); } catch {}
+      try {
+        sessionStorage.removeItem('vcall_session');
+        if (roomId) sessionStorage.removeItem('vcall_chat_' + roomId);
+      } catch {}
+      chatHistory = [];
       if (wasConnected && !peerHungUp) {
         sendCtl({ t: 'bye' });
         if (mqtt) mqtt.publish({ t: 'bye', from: myClientId });
@@ -2608,7 +2665,7 @@
       $('createRoomBtn').disabled = false;
       $('guestAcceptBtn').disabled = false;
       $('guestAcceptBtn').textContent = 'Принять';
-      $('guestAcceptBtn').onclick = guestJoin;
+      $('guestAcceptBtn').onclick = () => guestJoin(0);
       chatLog.innerHTML = '';
       chatSpacer.classList.add('hidden');
       chatLog.appendChild(chatSpacer);
@@ -2637,7 +2694,7 @@
     $('toggleManualBtn').onclick = () => $('manualBox').classList.toggle('hidden');
     $('copyRoomBtn').onclick = async () => note((await copy(roomUrl)) ? 'Скопировано.' : 'Не вышло.');
     $('hostCancelBtn').onclick = reset;
-    $('guestAcceptBtn').onclick = guestJoin;
+    $('guestAcceptBtn').onclick = () => guestJoin(0);
 
     $('manualStartBtn').onclick = manualStart;
     $('manualIn').oninput = () => $('manualAcceptBtn').classList.toggle('hidden', !$('manualIn').value.trim());
@@ -2781,19 +2838,15 @@
       roomId = location.hash.slice(3).trim();
       let prev = null;
       try { prev = JSON.parse(sessionStorage.getItem('vcall_session') || 'null'); } catch {}
-      if (prev && prev.roomId === roomId && prev.role === 'host') {
-        setStatus('Вкладка обновлена', 'wait');
-        $('guestTitle').textContent = 'Вернуться в звонок';
-        $('guestHint').textContent = 'Та же комната, нажми для входа';
-        $('guestAcceptBtn').textContent = 'Вернуться';
-        $('guestAcceptBtn').onclick = () => hostRoom(roomId);
-        show('guest');
+      if (prev && prev.roomId === roomId) {
+        // Auto-reconnect immediately after accidental F5 without losing timer or chat
+        if (prev.role === 'host') hostRoom(roomId, prev.startedAt || 0);
+        else guestJoin(prev.startedAt || 0);
       } else {
-        const isReturn = Boolean(prev && prev.roomId === roomId);
-        setStatus(isReturn ? 'Вкладка обновлена' : 'Входящий звонок', 'wait');
-        $('guestTitle').textContent = isReturn ? 'Вернуться в звонок' : 'Входящий звонок';
-        $('guestHint').textContent = isReturn ? 'Та же комната, нажми для входа' : 'Нажми, чтобы подключиться';
-        $('guestAcceptBtn').textContent = isReturn ? 'Вернуться' : 'Принять';
+        setStatus('Входящий звонок', 'wait');
+        $('guestTitle').textContent = 'Входящий звонок';
+        $('guestHint').textContent = 'Нажми, чтобы подключиться';
+        $('guestAcceptBtn').textContent = 'Принять';
         show('guest');
       }
     } else if (location.hash.startsWith('#o=')) {
