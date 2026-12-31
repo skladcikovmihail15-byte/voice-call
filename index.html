@@ -34,14 +34,14 @@
 
     .app {
       width: 100%;
-      max-width: 390px;
+      max-width: 410px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 22px;
       padding: 22px 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
       text-align: center;
     }
 
@@ -76,6 +76,13 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
+    }
+
+    .stats {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-height: 15px;
     }
 
     .remote-pill {
@@ -172,11 +179,38 @@
       cursor: pointer;
     }
 
+    .ai-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(79, 140, 255, 0.2);
+      color: #8bb4ff;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
+    select {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1016;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .dev-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
     .btn {
       width: 100%;
       border: 0;
       border-radius: 14px;
-      padding: 14px 16px;
+      padding: 13px 16px;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
@@ -247,11 +281,12 @@
     </div>
 
     <div class="timer" id="timer">00:00</div>
+    <div class="stats" id="stats"></div>
 
     <!-- Главная -->
     <div id="homeView" class="stack">
       <button class="btn" id="createRoomBtn">Создать ссылку</button>
-      <p class="hint">Кидаешь ссылку девушке — она жмёт «Принять», и сразу голос.</p>
+      <p class="hint">Кидаешь ссылку — она жмёт «Принять», и сразу голос.</p>
       <details>
         <summary>Запасной режим (без брокера, кодом)</summary>
         <div class="stack" style="margin-top:10px;">
@@ -262,7 +297,7 @@
       </details>
     </div>
 
-    <!-- Ожидание девушки по ссылке -->
+    <!-- Ожидание собеседника по ссылке -->
     <div id="hostWaitView" class="stack hidden">
       <p class="hint">Ссылка скопирована. Отправь её и жди.</p>
       <button class="btn secondary" id="copyRoomBtn">Скопировать ссылку ещё раз</button>
@@ -275,7 +310,7 @@
       <button class="btn green" id="guestAcceptBtn">Принять</button>
     </div>
 
-    <!-- Ручной режим: ожидание ответа -->
+    <!-- Ручной режим -->
     <div id="manualWaitView" class="stack hidden">
       <p class="hint">Код приглашения скопирован. Отправь его и вставь ответ:</p>
       <button class="btn secondary" id="copyManualOfferBtn">Скопировать ещё раз</button>
@@ -284,7 +319,6 @@
       <button class="btn secondary" id="manualCancel1">Отмена</button>
     </div>
 
-    <!-- Ручной режим: ответ готов -->
     <div id="manualAnswerView" class="stack hidden">
       <p class="hint">Ответ скопирован. Отправь обратно и не закрывай страницу.</p>
       <button class="btn secondary" id="copyManualAnswerBtn">Скопировать ответ ещё раз</button>
@@ -313,23 +347,37 @@
         </div>
 
         <label class="toggle-row">
-          <span>Гасить шум собеседника</span>
+          <span>Гасить шум собеседника<span class="ai-tag hidden" id="rxAiTag">AI</span></span>
           <input type="checkbox" id="rxNoiseToggle" checked />
         </label>
 
         <div class="slider-line" id="rxThreshBox">
-          <div class="slider-head"><span>Порог тишины</span><strong id="rxThreshVal">18</strong></div>
-          <input type="range" id="rxThreshRange" min="0" max="80" step="2" value="18" />
+          <div class="slider-head"><span>Порог тишины</span><strong id="rxThreshVal">14</strong></div>
+          <input type="range" id="rxThreshRange" min="0" max="60" step="2" value="14" />
         </div>
 
         <label class="toggle-row">
-          <span>Шумодав моего микрофона</span>
+          <span>Шумодав моего микрофона<span class="ai-tag hidden" id="txAiTag">AI</span></span>
           <input type="checkbox" id="txNoiseToggle" checked />
         </label>
+
+        <details>
+          <summary>Устройства (микрофон / наушники)</summary>
+          <div class="stack" style="margin-top:8px;gap:8px;">
+            <div>
+              <div class="dev-label">Микрофон</div>
+              <select id="micSelect"></select>
+            </div>
+            <div id="spkBox">
+              <div class="dev-label">Наушники / вывод</div>
+              <select id="spkSelect"></select>
+            </div>
+          </div>
+        </details>
       </div>
 
       <div class="row">
-        <button class="btn secondary" id="muteBtn">Микр. вкл</button>
+        <button class="btn secondary" id="muteBtn">Микр. вкл (M)</button>
         <button class="btn danger" id="hangupBtn">Сбросить</button>
       </div>
     </div>
@@ -352,16 +400,19 @@
       }],
     };
 
-    // shortcut: public MQTT brokers can be blocked or rate-limited in RF; manual code mode stays as fallback.
+    // shortcut: public MQTT brokers can be blocked in some RF networks; manual code mode stays as fallback.
     const MQTT_BROKERS = [
       'wss://broker.emqx.io:8084/mqtt',
       'wss://broker.hivemq.com:8884/mqtt',
     ];
 
+    const RNNOISE_PROCESSOR_ID = '@sapphi-red/web-noise-suppressor/rnnoise';
+
     const $ = (id) => document.getElementById(id);
     const dot = $('dot');
     const statusEl = $('status');
     const timerEl = $('timer');
+    const statsEl = $('stats');
     const msgEl = $('msg');
     const remoteAudio = $('remoteAudio');
     const remoteMicPill = $('remoteMicPill');
@@ -374,6 +425,11 @@
     const rxThreshRange = $('rxThreshRange');
     const rxThreshVal = $('rxThreshVal');
     const txNoiseToggle = $('txNoiseToggle');
+    const rxAiTag = $('rxAiTag');
+    const txAiTag = $('txAiTag');
+    const micSelect = $('micSelect');
+    const spkSelect = $('spkSelect');
+    const spkBox = $('spkBox');
     const muteBtn = $('muteBtn');
 
     const views = {
@@ -391,16 +447,33 @@
     let sendStream = null;
     let remoteStream = null;
     let audioCtx = null;
+
+    let rnnoiseWasm = null;
+    let rnnoiseReady = false;
+    let rnnoiseLoadPromise = null;
+
+    let txSrcNode = null;
     let txHighpass = null;
+    let txRnnoise = null;
     let txGate = null;
     let txAnalyser = null;
+    let txDest = null;
+
+    let rxSrcNode = null;
     let rxHighpass = null;
+    let rxRnnoise = null;
     let rxGate = null;
     let rxGain = null;
     let rxAnalyser = null;
+
     let meterRaf = null;
+    let statsId = null;
+    let prevPacketsLost = 0;
+    let prevPacketsRecv = 0;
+
     let localMuted = false;
     let remoteMuted = false;
+    let wasConnected = false;
     let timerId = null;
     let startedAt = 0;
 
@@ -409,6 +482,7 @@
     let roomUrl = '';
     let role = '';
     let joinRetryId = null;
+    let iceRestartTimer = null;
     let offered = false;
     let manualOfferUrl = '';
     let manualAnswerCode = '';
@@ -454,12 +528,119 @@
     }
 
     function ensureAudioCtx() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       return audioCtx;
     }
 
-    // --- Minimal MQTT 3.1.1 over WebSocket ---
+    // --- Synthesized UI sounds (no external audio files) ---
+    function playTone(freqs, dur = 0.11, vol = 0.06) {
+      try {
+        const ctx = ensureAudioCtx();
+        let t = ctx.currentTime;
+        freqs.forEach((f) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = f;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.01);
+          t += dur * 0.85;
+        });
+      } catch {}
+    }
+
+    // --- RNNoise WASM loader (local files, no CDN) ---
+    async function ensureRnnoise() {
+      if (rnnoiseReady) return true;
+      if (rnnoiseLoadPromise) return rnnoiseLoadPromise;
+      rnnoiseLoadPromise = (async () => {
+        try {
+          const ctx = ensureAudioCtx();
+          if (!ctx.audioWorklet) return false;
+          const res = await fetch('./rnnoise.wasm');
+          if (!res.ok) return false;
+          rnnoiseWasm = await res.arrayBuffer();
+          await ctx.audioWorklet.addModule('./rnnoiseWorklet.js');
+          rnnoiseReady = true;
+          txAiTag.classList.remove('hidden');
+          rxAiTag.classList.remove('hidden');
+          return true;
+        } catch {
+          return false;
+        }
+      })();
+      return rnnoiseLoadPromise;
+    }
+
+    function createRnnoiseNode(ctx) {
+      if (!rnnoiseReady || !rnnoiseWasm) return null;
+      return new AudioWorkletNode(ctx, RNNOISE_PROCESSOR_ID, {
+        processorOptions: { maxChannels: 1, wasmBinary: rnnoiseWasm.slice(0) },
+      });
+    }
+
+    function wireTxGraph() {
+      if (!txSrcNode || !txHighpass || !txGate || !txAnalyser || !txDest) return;
+      try { txSrcNode.disconnect(); } catch {}
+      try { txHighpass.disconnect(); } catch {}
+      try { if (txRnnoise) txRnnoise.disconnect(); } catch {}
+      try { txGate.disconnect(); } catch {}
+
+      txHighpass.frequency.value = txNoiseToggle.checked ? 100 : 20;
+      txSrcNode.connect(txHighpass);
+
+      if (txNoiseToggle.checked && rnnoiseReady) {
+        if (!txRnnoise) txRnnoise = createRnnoiseNode(audioCtx);
+        if (txRnnoise) {
+          txHighpass.connect(txRnnoise);
+          txRnnoise.connect(txGate);
+        } else {
+          txHighpass.connect(txGate);
+        }
+      } else {
+        txHighpass.connect(txGate);
+      }
+
+      txGate.connect(txAnalyser);
+      txGate.connect(txDest);
+    }
+
+    function wireRxGraph() {
+      if (!rxSrcNode || !rxHighpass || !rxGate || !rxGain || !rxAnalyser) return;
+      try { rxSrcNode.disconnect(); } catch {}
+      try { rxHighpass.disconnect(); } catch {}
+      try { if (rxRnnoise) rxRnnoise.disconnect(); } catch {}
+      try { rxGate.disconnect(); } catch {}
+
+      rxHighpass.frequency.value = rxNoiseToggle.checked ? 100 : 20;
+      rxSrcNode.connect(rxHighpass);
+
+      if (rxNoiseToggle.checked && rnnoiseReady) {
+        if (!rxRnnoise) rxRnnoise = createRnnoiseNode(audioCtx);
+        if (rxRnnoise) {
+          rxHighpass.connect(rxRnnoise);
+          rxRnnoise.connect(rxAnalyser);
+          rxRnnoise.connect(rxGate);
+        } else {
+          rxHighpass.connect(rxAnalyser);
+          rxHighpass.connect(rxGate);
+        }
+      } else {
+        rxHighpass.connect(rxAnalyser);
+        rxHighpass.connect(rxGate);
+      }
+
+      rxGate.connect(rxGain);
+      rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked || rnnoiseReady);
+    }
+
+    // --- Minimal MQTT 3.1.1 over WebSocket with auto-resubscribe ---
     function encStr(str) {
       const b = new TextEncoder().encode(str);
       const out = new Uint8Array(2 + b.length);
@@ -496,41 +677,46 @@
       return new Promise((resolve, reject) => {
         let idx = 0;
         let settled = false;
+        let closedByUser = false;
+        let ws = null;
+        let pingId = null;
+        let reconnectTimer = null;
 
-        const tryNext = () => {
-          if (idx >= MQTT_BROKERS.length) {
+        const send = (bytes) => {
+          if (ws && ws.readyState === WebSocket.OPEN) ws.send(bytes);
+        };
+
+        const client = {
+          publish(data) {
+            const body = concatBytes([encStr(topic), new TextEncoder().encode(JSON.stringify(data))]);
+            send(mqttPacket(0x30, body));
+          },
+          close() {
+            closedByUser = true;
+            clearInterval(pingId);
+            clearTimeout(reconnectTimer);
+            if (ws && ws.readyState <= 1) ws.close();
+          },
+        };
+
+        const connect = (isReconnect = false) => {
+          if (closedByUser) return;
+          if (!isReconnect && idx >= MQTT_BROKERS.length) {
             if (!settled) { settled = true; reject(new Error('Брокеры недоступны. Используй запасной режим кодом.')); }
             return;
           }
-          const url = MQTT_BROKERS[idx++];
-          const ws = new WebSocket(url, 'mqtt');
+          const url = isReconnect ? MQTT_BROKERS[Math.max(0, idx - 1)] : MQTT_BROKERS[idx++];
+          ws = new WebSocket(url, 'mqtt');
           ws.binaryType = 'arraybuffer';
           let buf = new Uint8Array(0);
-          let pingId = null;
-          let closed = false;
-
-          const failTimer = setTimeout(() => {
-            if (!connected) { closed = true; ws.close(); tryNext(); }
-          }, 4500);
-
           let connected = false;
 
-          const send = (bytes) => {
-            if (ws.readyState === WebSocket.OPEN) ws.send(bytes);
-          };
-
-          const client = {
-            publish(data) {
-              const body = concatBytes([encStr(topic), new TextEncoder().encode(JSON.stringify(data))]);
-              send(mqttPacket(0x30, body));
-            },
-            close() {
-              closed = true;
-              clearTimeout(failTimer);
-              clearInterval(pingId);
-              if (ws.readyState <= 1) ws.close();
-            },
-          };
+          const failTimer = setTimeout(() => {
+            if (!connected && !closedByUser) {
+              ws.close();
+              if (!settled) connect(false);
+            }
+          }, 4500);
 
           ws.onopen = () => {
             const varHdr = concatBytes([encStr('MQTT'), new Uint8Array([0x04, 0x02, 0x00, 0x3c])]);
@@ -538,8 +724,7 @@
           };
 
           ws.onmessage = (ev) => {
-            const chunk = new Uint8Array(ev.data);
-            buf = concatBytes([buf, chunk]);
+            buf = concatBytes([buf, new Uint8Array(ev.data)]);
             while (buf.length >= 2) {
               const hdr = buf[0];
               let mult = 1, remLen = 0, pos = 1, byte;
@@ -554,14 +739,15 @@
               buf = buf.slice(pos + remLen);
 
               const pType = hdr & 0xf0;
-              if (pType === 0x20) { // CONNACK
+              if (pType === 0x20) {
                 clearTimeout(failTimer);
-                if (body[1] !== 0) { closed = true; ws.close(); tryNext(); return; }
+                if (body[1] !== 0) { ws.close(); if (!settled) connect(false); return; }
                 connected = true;
                 send(mqttPacket(0x82, concatBytes([new Uint8Array([0x00, 0x01]), encStr(topic), new Uint8Array([0x00])])));
+                clearInterval(pingId);
                 pingId = setInterval(() => send(new Uint8Array([0xc0, 0x00])), 25000);
                 if (!settled) { settled = true; resolve(client); }
-              } else if (pType === 0x30) { // PUBLISH
+              } else if (pType === 0x30) {
                 const tLen = (body[0] << 8) | body[1];
                 let pOff = 2 + tLen;
                 if ((hdr & 0x06) > 0) pOff += 2;
@@ -574,54 +760,118 @@
           };
 
           ws.onerror = () => {
-            if (!connected && !closed) { clearTimeout(failTimer); closed = true; ws.close(); tryNext(); }
+            if (!connected && !closedByUser) {
+              clearTimeout(failTimer);
+              ws.close();
+              if (!settled) connect(false);
+            }
           };
 
           ws.onclose = () => {
             clearTimeout(failTimer);
             clearInterval(pingId);
-            if (!connected && !closed) tryNext();
+            if (closedByUser) return;
+            if (!settled) connect(false);
+            else reconnectTimer = setTimeout(() => connect(true), 2000);
           };
         };
 
-        tryNext();
+        connect(false);
       });
     }
 
-    // --- Audio processing (highpass + soft noise gate + 0-200% GainNode) ---
-    // shortcut: highpass + noise gate cuts hum and quiet hiss, not loud background speech (would need RNNoise WASM).
+    // --- Devices ---
+    async function loadDevices() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      try {
+        const list = await navigator.mediaDevices.enumerateDevices();
+        const mics = list.filter((d) => d.kind === 'audioinput');
+        const spks = list.filter((d) => d.kind === 'audiooutput');
+        const curMic = micSelect.value;
+        const curSpk = spkSelect.value;
+
+        micSelect.innerHTML = '';
+        mics.forEach((m, i) => {
+          const o = document.createElement('option');
+          o.value = m.deviceId;
+          o.textContent = m.label || `Микрофон ${i + 1}`;
+          micSelect.appendChild(o);
+        });
+        if (curMic && [...micSelect.options].some((o) => o.value === curMic)) micSelect.value = curMic;
+
+        const canSetSink = audioCtx && typeof audioCtx.setSinkId === 'function';
+        spkBox.classList.toggle('hidden', !canSetSink || !spks.length);
+        if (canSetSink) {
+          spkSelect.innerHTML = '';
+          spks.forEach((s, i) => {
+            const o = document.createElement('option');
+            o.value = s.deviceId;
+            o.textContent = s.label || `Динамики ${i + 1}`;
+            spkSelect.appendChild(o);
+          });
+          if (curSpk && [...spkSelect.options].some((o) => o.value === curSpk)) spkSelect.value = curSpk;
+        }
+      } catch {}
+    }
+
+    async function switchMic(deviceId) {
+      if (!deviceId || !audioCtx) return;
+      try {
+        const nextRaw = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            deviceId: { exact: deviceId },
+            echoCancellation: true,
+            noiseSuppression: !rnnoiseReady,
+            autoGainControl: true,
+          },
+          video: false,
+        });
+        if (rawMicStream) rawMicStream.getTracks().forEach((t) => t.stop());
+        rawMicStream = nextRaw;
+        try { if (txSrcNode) txSrcNode.disconnect(); } catch {}
+        txSrcNode = audioCtx.createMediaStreamSource(rawMicStream);
+        wireTxGraph();
+        applyMute();
+        note('Микрофон переключён.');
+      } catch {
+        note('Не удалось сменить микрофон.');
+      }
+    }
+
+    // --- Audio graph ---
     async function setupMic() {
       if (sendStream) return sendStream;
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Нужен HTTPS для доступа к микрофону.');
       }
+      const ctx = ensureAudioCtx();
+      const hasAi = await ensureRnnoise();
+
       rawMicStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: {
+          deviceId: micSelect.value ? { exact: micSelect.value } : undefined,
+          echoCancellation: true,
+          noiseSuppression: !hasAi,
+          autoGainControl: true,
+        },
         video: false,
       });
 
-      const ctx = ensureAudioCtx();
-      const src = ctx.createMediaStreamSource(rawMicStream);
+      txSrcNode = ctx.createMediaStreamSource(rawMicStream);
       txHighpass = ctx.createBiquadFilter();
       txHighpass.type = 'highpass';
-      txHighpass.frequency.value = txNoiseToggle.checked ? 120 : 20;
       txHighpass.Q.value = 0.7;
-
       txGate = ctx.createGain();
       txGate.gain.value = 1;
-
       txAnalyser = ctx.createAnalyser();
       txAnalyser.fftSize = 256;
+      txDest = ctx.createMediaStreamDestination();
 
-      const dest = ctx.createMediaStreamDestination();
-      src.connect(txHighpass);
-      txHighpass.connect(txGate);
-      txGate.connect(txAnalyser);
-      txGate.connect(dest);
-
-      sendStream = dest.stream;
+      wireTxGraph();
+      sendStream = txDest.stream;
       applyMute();
       startMeterLoop();
+      loadDevices();
       return sendStream;
     }
 
@@ -632,28 +882,19 @@
       remoteAudio.play().catch(() => {});
 
       const ctx = ensureAudioCtx();
-      const src = ctx.createMediaStreamSource(stream);
-
+      rxSrcNode = ctx.createMediaStreamSource(stream);
       rxHighpass = ctx.createBiquadFilter();
       rxHighpass.type = 'highpass';
-      rxHighpass.frequency.value = rxNoiseToggle.checked ? 115 : 20;
       rxHighpass.Q.value = 0.7;
-
       rxGate = ctx.createGain();
       rxGate.gain.value = 1;
-
       rxGain = ctx.createGain();
       rxGain.gain.value = Number(volRange.value);
-
       rxAnalyser = ctx.createAnalyser();
       rxAnalyser.fftSize = 256;
 
-      src.connect(rxHighpass);
-      rxHighpass.connect(rxAnalyser);
-      rxHighpass.connect(rxGate);
-      rxGate.connect(rxGain);
       rxGain.connect(ctx.destination);
-
+      wireRxGraph();
       startMeterLoop();
     }
 
@@ -676,14 +917,15 @@
         const lRaw = localMuted ? 0 : rmsLevel(txAnalyser);
         const rRaw = remoteMuted ? 0 : rmsLevel(rxAnalyser);
 
+        // When RNNoise is active, keep gate open so AI handles suppression cleanly.
         if (txGate && audioCtx) {
-          const target = !txNoiseToggle.checked || lRaw >= 8 ? 1 : 0.08;
+          const target = !txNoiseToggle.checked || rnnoiseReady || lRaw >= 8 ? 1 : 0.08;
           txGate.gain.setTargetAtTime(target, now, target === 1 ? 0.015 : 0.14);
         }
 
         const rxThresh = Number(rxThreshRange.value);
         if (rxGate && audioCtx) {
-          const target = !rxNoiseToggle.checked || rRaw >= rxThresh ? 1 : 0.05;
+          const target = !rxNoiseToggle.checked || rnnoiseReady || rRaw >= rxThresh ? 1 : 0.05;
           rxGate.gain.setTargetAtTime(target, now, target === 1 ? 0.015 : 0.14);
         }
 
@@ -692,6 +934,47 @@
         meterRaf = requestAnimationFrame(tick);
       };
       meterRaf = requestAnimationFrame(tick);
+    }
+
+    // --- Stats (ping + packet loss) ---
+    function startStats() {
+      if (statsId) return;
+      prevPacketsLost = 0;
+      prevPacketsRecv = 0;
+      statsId = setInterval(async () => {
+        if (!pc) return;
+        try {
+          const report = await pc.getStats();
+          let rttMs = null;
+          let lostDelta = 0;
+          let recvDelta = 0;
+          report.forEach((r) => {
+            if (r.type === 'candidate-pair' && r.state === 'succeeded' && typeof r.currentRoundTripTime === 'number') {
+              rttMs = Math.round(r.currentRoundTripTime * 1000);
+            }
+            if (r.type === 'inbound-rtp' && r.kind === 'audio') {
+              const lost = r.packetsLost || 0;
+              const recv = r.packetsReceived || 0;
+              lostDelta = Math.max(0, lost - prevPacketsLost);
+              recvDelta = Math.max(0, recv - prevPacketsRecv);
+              prevPacketsLost = lost;
+              prevPacketsRecv = recv;
+            }
+          });
+          const total = lostDelta + recvDelta;
+          const lossPct = total > 0 ? Math.round((lostDelta / total) * 100) : 0;
+          const parts = [];
+          if (rttMs !== null) parts.push(`${rttMs} ms`);
+          parts.push(`${lossPct}% потерь`);
+          statsEl.textContent = parts.join(' · ');
+        } catch {}
+      }, 2000);
+    }
+
+    function stopStats() {
+      clearInterval(statsId);
+      statsId = null;
+      statsEl.textContent = '';
     }
 
     function updateRemoteMicUI() {
@@ -708,7 +991,7 @@
     function applyMute() {
       if (rawMicStream) rawMicStream.getAudioTracks().forEach((t) => (t.enabled = !localMuted));
       if (sendStream) sendStream.getAudioTracks().forEach((t) => (t.enabled = !localMuted));
-      muteBtn.textContent = localMuted ? 'Микр. выкл' : 'Микр. вкл';
+      muteBtn.textContent = localMuted ? 'Микр. выкл (M)' : 'Микр. вкл (M)';
       muteBtn.classList.toggle('muted-on', localMuted);
       sendMuteState();
     }
@@ -719,12 +1002,24 @@
       dc.onmessage = (ev) => {
         try {
           const data = JSON.parse(ev.data);
-          if (typeof data.m === 'boolean') {
+          if (typeof data.m === 'boolean' && data.m !== remoteMuted) {
             remoteMuted = data.m;
             updateRemoteMicUI();
+            playTone(remoteMuted ? [420] : [560], 0.07, 0.04);
           }
         } catch {}
       };
+    }
+
+    async function doIceRestart() {
+      if (!pc || !mqtt || role !== 'host') return;
+      try {
+        setStatus('Переподключаю...', 'wait');
+        const offer = await pc.createOffer({ iceRestart: true, offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        await waitIce(pc);
+        mqtt.publish({ t: 'offer', restart: true, from: myClientId, sdp: pc.localDescription });
+      } catch {}
     }
 
     function createPc(isHost) {
@@ -736,18 +1031,34 @@
       pc.ontrack = (ev) => setupRemoteAudio(ev.streams[0]);
 
       const onState = () => {
-        if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected') {
+        const st = pc.connectionState;
+        const ist = pc.iceConnectionState;
+        if (st === 'connected' || ist === 'connected' || ist === 'completed') {
           clearInterval(joinRetryId);
+          clearTimeout(iceRestartTimer);
+          if (!wasConnected) {
+            wasConnected = true;
+            playTone([520, 680], 0.1, 0.06);
+          }
           setStatus('На связи', 'ok');
           note('');
           updateRemoteMicUI();
           show('call');
           startTimer();
-        } else if (pc.connectionState === 'failed') {
-          setStatus('Не соединилось', 'err');
-          note('Попробуйте оба через Wi-Fi.');
-        } else if (pc.connectionState === 'disconnected') {
-          setStatus('Переподключение...', 'wait');
+          startStats();
+        } else if (st === 'disconnected' || ist === 'disconnected') {
+          setStatus('Потеря связи...', 'wait');
+          if (role === 'host' && mqtt && !iceRestartTimer) {
+            iceRestartTimer = setTimeout(() => { iceRestartTimer = null; doIceRestart(); }, 2500);
+          }
+        } else if (st === 'failed' || ist === 'failed') {
+          if (role === 'host' && mqtt) {
+            doIceRestart();
+          } else {
+            playTone([300], 0.16, 0.05);
+            setStatus('Не соединилось', 'err');
+            note('Попробуй переподключиться.');
+          }
         }
       };
       pc.onconnectionstatechange = onState;
@@ -769,7 +1080,7 @@
       });
     }
 
-    // --- 1-click room flow via MQTT WSS ---
+    // --- 1-click room flow ---
     function genRoom() {
       const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
       let id = '';
@@ -825,8 +1136,8 @@
         mqtt.publish({ t: 'offer', from: myClientId, sdp: peer.localDescription });
       } else if (role === 'guest' && msg.t === 'offer') {
         clearInterval(joinRetryId);
-        const peer = createPc(false);
-        sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
+        const peer = msg.restart && pc ? pc : createPc(false);
+        if (!msg.restart) sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
         await peer.setRemoteDescription(msg.sdp);
         await peer.setLocalDescription(await peer.createAnswer());
         await waitIce(peer);
@@ -836,7 +1147,7 @@
       }
     }
 
-    // --- Manual fallback (no broker at all) ---
+    // --- Manual fallback ---
     function toB64(bytes) {
       let s = '';
       for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
@@ -916,18 +1227,26 @@
     }
 
     function reset() {
+      if (wasConnected) playTone([340], 0.14, 0.05);
       clearInterval(joinRetryId);
+      clearTimeout(iceRestartTimer);
+      iceRestartTimer = null;
+      stopStats();
       if (mqtt) { mqtt.close(); mqtt = null; }
       if (dc) { dc.close(); dc = null; }
       if (pc) { pc.close(); pc = null; }
       if (rawMicStream) { rawMicStream.getTracks().forEach((t) => t.stop()); rawMicStream = null; }
+      if (txRnnoise) { try { txRnnoise.port.postMessage('destroy'); } catch {} txRnnoise = null; }
+      if (rxRnnoise) { try { rxRnnoise.port.postMessage('destroy'); } catch {} rxRnnoise = null; }
       sendStream = null;
       remoteStream = null;
       remoteAudio.srcObject = null;
       if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
-      txHighpass = txGate = txAnalyser = rxHighpass = rxGate = rxGain = rxAnalyser = null;
+      txSrcNode = txHighpass = txGate = txAnalyser = txDest = null;
+      rxSrcNode = rxHighpass = rxGate = rxGain = rxAnalyser = null;
       localMuted = false;
       remoteMuted = false;
+      wasConnected = false;
       offered = false;
       role = '';
       localBar.style.width = '0%';
@@ -977,18 +1296,32 @@
       if (rxGain && audioCtx) rxGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
     };
 
-    rxNoiseToggle.onchange = () => {
-      rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked);
-      if (rxHighpass) rxHighpass.frequency.value = rxNoiseToggle.checked ? 115 : 20;
+    rxNoiseToggle.onchange = () => wireRxGraph();
+    rxThreshRange.oninput = () => { rxThreshVal.textContent = rxThreshRange.value; };
+    txNoiseToggle.onchange = () => wireTxGraph();
+
+    micSelect.onchange = () => switchMic(micSelect.value);
+    spkSelect.onchange = async () => {
+      if (audioCtx && typeof audioCtx.setSinkId === 'function') {
+        try {
+          await audioCtx.setSinkId(spkSelect.value);
+          note('Вывод звука переключён.');
+        } catch {
+          note('Не удалось сменить вывод.');
+        }
+      }
     };
 
-    rxThreshRange.oninput = () => {
-      rxThreshVal.textContent = rxThreshRange.value;
-    };
-
-    txNoiseToggle.onchange = () => {
-      if (txHighpass) txHighpass.frequency.value = txNoiseToggle.checked ? 120 : 20;
-    };
+    // Hotkey: M toggles mute
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyM' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (views.call.classList.contains('hidden')) return;
+      e.preventDefault();
+      localMuted = !localMuted;
+      applyMute();
+    });
 
     // Route hash on load
     if (location.hash.startsWith('#r=')) {
