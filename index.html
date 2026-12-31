@@ -584,6 +584,10 @@
     function createRnnoiseNode(ctx) {
       if (!rnnoiseReady || !rnnoiseWasm) return null;
       return new AudioWorkletNode(ctx, RNNOISE_PROCESSOR_ID, {
+        channelCount: 1,
+        channelCountMode: 'explicit',
+        channelInterpretation: 'speakers',
+        outputChannelCount: [1],
         processorOptions: { maxChannels: 1, wasmBinary: rnnoiseWasm.slice(0) },
       });
     }
@@ -916,7 +920,7 @@
 
       rawMicStream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          deviceId: micSelect.value ? { exact: micSelect.value } : undefined,
+          deviceId: micSelect.value ? { ideal: micSelect.value } : undefined,
           echoCancellation: true,
           noiseSuppression: !hasAi,
           autoGainControl: true,
@@ -928,11 +932,18 @@
       txHighpass = ctx.createBiquadFilter();
       txHighpass.type = 'highpass';
       txHighpass.Q.value = 0.7;
+      txHighpass.channelCount = 1;
+      txHighpass.channelCountMode = 'explicit';
+      txHighpass.channelInterpretation = 'speakers';
       txGate = ctx.createGain();
       txGate.gain.value = 1;
+      txGate.channelCount = 1;
+      txGate.channelCountMode = 'explicit';
       txAnalyser = ctx.createAnalyser();
       txAnalyser.fftSize = 256;
       txDest = ctx.createMediaStreamDestination();
+      txDest.channelCount = 1;
+      txDest.channelCountMode = 'explicit';
 
       wireTxGraph();
       sendStream = txDest.stream;
@@ -942,7 +953,16 @@
       return sendStream;
     }
 
+    function teardownRemoteAudio() {
+      [rxSrcNode, rxHighpass, rxRnnoise, rxGate, rxGain, rxAnalyser].forEach((n) => {
+        try { if (n) n.disconnect(); } catch {}
+      });
+      if (rxRnnoise) { try { rxRnnoise.port.postMessage('destroy'); } catch {} rxRnnoise = null; }
+      rxSrcNode = rxHighpass = rxGate = rxGain = rxAnalyser = null;
+    }
+
     function setupRemoteAudio(stream) {
+      teardownRemoteAudio();
       remoteStream = stream;
       remoteAudio.srcObject = stream;
       remoteAudio.muted = true;
@@ -953,10 +973,18 @@
       rxHighpass = ctx.createBiquadFilter();
       rxHighpass.type = 'highpass';
       rxHighpass.Q.value = 0.7;
+      rxHighpass.channelCount = 1;
+      rxHighpass.channelCountMode = 'explicit';
+      rxHighpass.channelInterpretation = 'speakers';
       rxGate = ctx.createGain();
       rxGate.gain.value = 1;
+      rxGate.channelCount = 1;
+      rxGate.channelCountMode = 'explicit';
       rxGain = ctx.createGain();
       rxGain.gain.value = Number(volRange.value);
+      rxGain.channelCount = 1;
+      rxGain.channelCountMode = 'explicit';
+      rxGain.channelInterpretation = 'speakers';
       rxAnalyser = ctx.createAnalyser();
       rxAnalyser.fftSize = 256;
 
@@ -1388,15 +1416,16 @@
       if (pc) { pc.close(); pc = null; }
       if (rawMicStream) { rawMicStream.getTracks().forEach((t) => t.stop()); rawMicStream = null; }
       if (txRnnoise) { try { txRnnoise.port.postMessage('destroy'); } catch {} txRnnoise = null; }
-      if (rxRnnoise) { try { rxRnnoise.port.postMessage('destroy'); } catch {} rxRnnoise = null; }
+      teardownRemoteAudio();
       sendStream = null;
       remoteStream = null;
       remoteAudio.srcObject = null;
       if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
       txSrcNode = txHighpass = txGate = txAnalyser = txDest = null;
-      rxSrcNode = rxHighpass = rxGate = rxGain = rxAnalyser = null;
       localMuted = false;
       remoteMuted = false;
+      muteBtn.textContent = 'Микр. вкл (M)';
+      muteBtn.classList.remove('muted-on');
       wasConnected = false;
       lastOfferAt = 0;
       makingOffer = false;
