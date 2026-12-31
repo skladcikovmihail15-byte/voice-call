@@ -465,6 +465,7 @@
     let rxSplit = null;
     let rxMerge = null;
     let rxGain = null;
+    let rxLimiter = null;
     let rxAnalyser = null;
 
     let meterRaf = null;
@@ -489,6 +490,7 @@
     let makingOffer = false;
     let iceRestartAttempts = 0;
     let seenMsgIds = new Set();
+    let pendingCandidates = [];
     let manualOfferUrl = '';
     let manualAnswerCode = '';
     let myClientId = 'vc-' + Math.random().toString(36).slice(2, 10);
@@ -1026,11 +1028,11 @@
     }
 
     function teardownRemoteAudio() {
-      [rxSrcNode, rxHighpass, rxRnnoise, rxGate, rxSplit, rxMerge, rxGain, rxAnalyser].forEach((n) => {
+      [rxSrcNode, rxHighpass, rxRnnoise, rxGate, rxSplit, rxMerge, rxGain, rxLimiter, rxAnalyser].forEach((n) => {
         try { if (n) n.disconnect(); } catch {}
       });
       if (rxRnnoise) { try { rxRnnoise.port.postMessage('destroy'); } catch {} rxRnnoise = null; }
-      rxSrcNode = rxHighpass = rxGate = rxSplit = rxMerge = rxGain = rxAnalyser = null;
+      rxSrcNode = rxHighpass = rxGate = rxSplit = rxMerge = rxGain = rxLimiter = rxAnalyser = null;
     }
 
     function setupRemoteAudio(stream) {
@@ -1059,11 +1061,19 @@
       rxSplit.connect(rxMerge, 0, 1);
       rxGain = ctx.createGain();
       rxGain.gain.value = Number(volRange.value);
+      // Soft limiter prevents clipping at 150-200% gain and loud mic peaks.
+      rxLimiter = ctx.createDynamicsCompressor();
+      rxLimiter.threshold.value = -3;
+      rxLimiter.knee.value = 6;
+      rxLimiter.ratio.value = 12;
+      rxLimiter.attack.value = 0.003;
+      rxLimiter.release.value = 0.15;
       rxAnalyser = ctx.createAnalyser();
       rxAnalyser.fftSize = 256;
 
       rxMerge.connect(rxGain);
-      rxGain.connect(ctx.destination);
+      rxGain.connect(rxLimiter);
+      rxLimiter.connect(ctx.destination);
       wireRxGraph();
       startMeterLoop();
     }
@@ -1198,6 +1208,30 @@
       }, 15000);
     }
 
+    function tuneOpus(sdp) {
+      const m = sdp.match(/a=rtpmap:(\d+) opus\/48000/i);
+      if (!m) return sdp;
+      const pt = m[1];
+      const re = new RegExp(`(a=fmtp:${pt} [^\\r\\n]*)`);
+      if (re.test(sdp)) {
+        return sdp.replace(re, (line) => {
+          let out = line;
+          if (!/useinbandfec=/.test(out)) out += ';useinbandfec=1';
+          if (!/maxaveragebitrate=/.test(out)) out += ';maxaveragebitrate=64000';
+          return out;
+        });
+      }
+      return sdp.replace(new RegExp(`(a=rtpmap:${pt} [^\\r\\n]*)`), `$1\r\na=fmtp:${pt} useinbandfec=1;maxaveragebitrate=64000`);
+    }
+
+    async function flushCandidates(peer) {
+      const list = pendingCandidates;
+      pendingCandidates = [];
+      for (const c of list) {
+        try { await peer.addIceCandidate(c); } catch {}
+      }
+    }
+
     async function doIceRestart() {
       if (!pc || !mqtt || role !== 'host') return;
       if (iceRestartAttempts >= 3) {
@@ -1211,20 +1245,26 @@
       try {
         setStatus(`Переподключаю (${iceRestartAttempts}/3)...`, 'wait');
         const offer = await pc.createOffer({ iceRestart: true, offerToReceiveAudio: true });
+        offer.sdp = tuneOpus(offer.sdp);
         await pc.setLocalDescription(offer);
-        await waitIce(pc);
-        mqtt.publish({ t: 'offer', restart: true, from: myClientId, sdp: pc.localDescription });
+        mqtt.publish({ t: 'offer', restart: true, from: myClientId, sdp: await encode(pc.localDescription) });
         armConnectTimeout();
       } catch {}
     }
 
     function createPc(isHost) {
       if (pc) pc.close();
+      pendingCandidates = [];
       pc = new RTCPeerConnection(ICE);
       if (isHost) bindDataChannel(pc.createDataChannel('ctl'));
       else pc.ondatachannel = (ev) => bindDataChannel(ev.channel);
 
       pc.ontrack = (ev) => setupRemoteAudio(ev.streams[0]);
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate && mqtt) {
+          mqtt.publish({ t: 'ice', from: myClientId, c: ev.candidate });
+        }
+      };
 
       const onState = () => {
         const st = pc.connectionState;
@@ -1344,6 +1384,15 @@
     }
 
     async function onSignal(msg) {
+      if (msg.t === 'ice' && msg.c) {
+        if (pc && pc.remoteDescription) {
+          try { await pc.addIceCandidate(msg.c); } catch {}
+        } else {
+          pendingCandidates.push(msg.c);
+        }
+        return;
+      }
+
       if (role === 'host' && msg.t === 'join') {
         if (makingOffer) return;
         if (pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected')) return;
@@ -1356,9 +1405,10 @@
           note('Готовлю соединение...');
           const peer = createPc(true);
           sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
-          await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
-          await waitIce(peer);
-          mqtt.publish({ t: 'offer', from: myClientId, sdp: peer.localDescription });
+          const offer = await peer.createOffer({ offerToReceiveAudio: true });
+          offer.sdp = tuneOpus(offer.sdp);
+          await peer.setLocalDescription(offer);
+          mqtt.publish({ t: 'offer', from: myClientId, sdp: await encode(peer.localDescription) });
           note('Жду ответ...');
           armConnectTimeout();
         } finally {
@@ -1368,6 +1418,7 @@
         doIceRestart();
       } else if (role === 'guest' && msg.t === 'offer') {
         clearInterval(joinRetryId);
+        const remoteDesc = typeof msg.sdp === 'string' ? await decode(msg.sdp) : msg.sdp;
         const reuse = Boolean(msg.restart && pc && pc.signalingState === 'stable');
         let peer = reuse ? pc : createPc(false);
         if (!reuse) {
@@ -1375,25 +1426,31 @@
         }
         try {
           note('Принимаю приглашение...');
-          await peer.setRemoteDescription(msg.sdp);
-          await peer.setLocalDescription(await peer.createAnswer());
-          await waitIce(peer);
-          mqtt.publish({ t: 'answer', from: myClientId, sdp: peer.localDescription });
+          await peer.setRemoteDescription(remoteDesc);
+          await flushCandidates(peer);
+          const answer = await peer.createAnswer();
+          answer.sdp = tuneOpus(answer.sdp);
+          await peer.setLocalDescription(answer);
+          mqtt.publish({ t: 'answer', from: myClientId, sdp: await encode(peer.localDescription) });
           note('Ответ отправлен, соединяю...');
           armConnectTimeout();
         } catch {
           peer = createPc(false);
           sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
-          await peer.setRemoteDescription(msg.sdp);
-          await peer.setLocalDescription(await peer.createAnswer());
-          await waitIce(peer);
-          mqtt.publish({ t: 'answer', from: myClientId, sdp: peer.localDescription });
+          await peer.setRemoteDescription(remoteDesc);
+          await flushCandidates(peer);
+          const answer = await peer.createAnswer();
+          answer.sdp = tuneOpus(answer.sdp);
+          await peer.setLocalDescription(answer);
+          mqtt.publish({ t: 'answer', from: myClientId, sdp: await encode(peer.localDescription) });
           note('Ответ отправлен, соединяю...');
           armConnectTimeout();
         }
       } else if (role === 'host' && msg.t === 'answer' && pc && pc.signalingState === 'have-local-offer') {
         try {
-          await pc.setRemoteDescription(msg.sdp);
+          const remoteDesc = typeof msg.sdp === 'string' ? await decode(msg.sdp) : msg.sdp;
+          await pc.setRemoteDescription(remoteDesc);
+          await flushCandidates(pc);
           setStatus('Соединяю...', 'wait');
           note('Ответ получен, подключаюсь...');
         } catch {}
@@ -1445,7 +1502,9 @@
         const mic = await setupMic();
         const peer = createPc(true);
         mic.getTracks().forEach((t) => peer.addTrack(t, mic));
-        await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
+        const offer = await peer.createOffer({ offerToReceiveAudio: true });
+        offer.sdp = tuneOpus(offer.sdp);
+        await peer.setLocalDescription(offer);
         await waitIce(peer);
         manualOfferUrl = location.origin + location.pathname + '#o=' + await encode(peer.localDescription);
         const ok = await copy(manualOfferUrl);
@@ -1466,7 +1525,9 @@
         const peer = createPc(false);
         mic.getTracks().forEach((t) => peer.addTrack(t, mic));
         await peer.setRemoteDescription(desc);
-        await peer.setLocalDescription(await peer.createAnswer());
+        const answer = await peer.createAnswer();
+        answer.sdp = tuneOpus(answer.sdp);
+        await peer.setLocalDescription(answer);
         await waitIce(peer);
         manualAnswerCode = await encode(peer.localDescription);
         const ok = await copy(manualAnswerCode);
@@ -1506,6 +1567,7 @@
       makingOffer = false;
       iceRestartAttempts = 0;
       seenMsgIds.clear();
+      pendingCandidates = [];
       role = '';
       $('guestAcceptBtn').disabled = false;
       localBar.style.width = '0%';
