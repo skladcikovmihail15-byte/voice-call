@@ -462,6 +462,8 @@
     let rxHighpass = null;
     let rxRnnoise = null;
     let rxGate = null;
+    let rxSplit = null;
+    let rxMerge = null;
     let rxGain = null;
     let rxAnalyser = null;
 
@@ -537,14 +539,14 @@
     }
 
     // --- Synthesized UI sounds (no external audio files) ---
-    function playTone(freqs, dur = 0.11, vol = 0.06) {
+    function playTone(freqs, dur = 0.13, vol = 0.28) {
       try {
         const ctx = ensureAudioCtx();
         let t = ctx.currentTime;
         freqs.forEach((f) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = 'sine';
+          osc.type = 'triangle';
           osc.frequency.value = f;
           gain.gain.setValueAtTime(0.0001, t);
           gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
@@ -619,7 +621,7 @@
     }
 
     function wireRxGraph() {
-      if (!rxSrcNode || !rxHighpass || !rxGate || !rxGain || !rxAnalyser) return;
+      if (!rxSrcNode || !rxHighpass || !rxGate || !rxSplit || !rxMerge || !rxGain || !rxAnalyser) return;
       try { rxSrcNode.disconnect(); } catch {}
       try { rxHighpass.disconnect(); } catch {}
       try { if (rxRnnoise) rxRnnoise.disconnect(); } catch {}
@@ -643,7 +645,7 @@
         rxHighpass.connect(rxGate);
       }
 
-      rxGate.connect(rxGain);
+      rxGate.connect(rxSplit);
       rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked || rnnoiseReady);
     }
 
@@ -954,11 +956,11 @@
     }
 
     function teardownRemoteAudio() {
-      [rxSrcNode, rxHighpass, rxRnnoise, rxGate, rxGain, rxAnalyser].forEach((n) => {
+      [rxSrcNode, rxHighpass, rxRnnoise, rxGate, rxSplit, rxMerge, rxGain, rxAnalyser].forEach((n) => {
         try { if (n) n.disconnect(); } catch {}
       });
       if (rxRnnoise) { try { rxRnnoise.port.postMessage('destroy'); } catch {} rxRnnoise = null; }
-      rxSrcNode = rxHighpass = rxGate = rxGain = rxAnalyser = null;
+      rxSrcNode = rxHighpass = rxGate = rxSplit = rxMerge = rxGain = rxAnalyser = null;
     }
 
     function setupRemoteAudio(stream) {
@@ -980,14 +982,17 @@
       rxGate.gain.value = 1;
       rxGate.channelCount = 1;
       rxGate.channelCountMode = 'explicit';
+      // Duplicate channel 0 into both L and R so RNNoise mono output never plays in one ear.
+      rxSplit = ctx.createChannelSplitter(2);
+      rxMerge = ctx.createChannelMerger(2);
+      rxSplit.connect(rxMerge, 0, 0);
+      rxSplit.connect(rxMerge, 0, 1);
       rxGain = ctx.createGain();
       rxGain.gain.value = Number(volRange.value);
-      rxGain.channelCount = 1;
-      rxGain.channelCountMode = 'explicit';
-      rxGain.channelInterpretation = 'speakers';
       rxAnalyser = ctx.createAnalyser();
       rxAnalyser.fftSize = 256;
 
+      rxMerge.connect(rxGain);
       rxGain.connect(ctx.destination);
       wireRxGraph();
       startMeterLoop();
@@ -1100,7 +1105,7 @@
           if (typeof data.m === 'boolean' && data.m !== remoteMuted) {
             remoteMuted = data.m;
             updateRemoteMicUI();
-            playTone(remoteMuted ? [420] : [560], 0.07, 0.04);
+            playTone(remoteMuted ? [420] : [560], 0.1, 0.22);
           }
         } catch {}
       };
@@ -1116,7 +1121,7 @@
       connectTimeout = setTimeout(() => {
         if (pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected')) return;
         clearInterval(joinRetryId);
-        playTone([300], 0.16, 0.05);
+        playTone([300], 0.16, 0.24);
         setStatus('Не соединилось', 'err');
         note('Таймаут. Проверь VPN/сеть или попробуй ручной режим кодом.');
         $('guestAcceptBtn').disabled = false;
@@ -1127,7 +1132,7 @@
       if (!pc || !mqtt || role !== 'host') return;
       if (iceRestartAttempts >= 3) {
         clearConnectTimeout();
-        playTone([300], 0.16, 0.05);
+        playTone([300], 0.16, 0.24);
         setStatus('Не соединилось', 'err');
         note('3 попытки не помогли. Проверь VPN/сеть.');
         return;
@@ -1162,7 +1167,7 @@
           iceRestartAttempts = 0;
           if (!wasConnected) {
             wasConnected = true;
-            playTone([520, 680], 0.1, 0.06);
+            playTone([520, 680], 0.13, 0.28);
           }
           setStatus('На связи', 'ok');
           note('');
@@ -1189,7 +1194,7 @@
             setStatus('Переподключаю...', 'wait');
           } else {
             clearConnectTimeout();
-            playTone([300], 0.16, 0.05);
+            playTone([300], 0.16, 0.24);
             setStatus('Не соединилось', 'err');
             note('Попробуй переподключиться.');
           }
@@ -1405,7 +1410,7 @@
     }
 
     function reset() {
-      if (wasConnected) playTone([340], 0.14, 0.05);
+      if (wasConnected) playTone([340], 0.16, 0.24);
       clearInterval(joinRetryId);
       clearTimeout(iceRestartTimer);
       clearConnectTimeout();
