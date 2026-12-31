@@ -687,6 +687,12 @@
         let closedByUser = false;
         let settled = false;
         let failCount = 0;
+        const totalChannels = MQTT_BROKERS.length + 1; // +1 for ntfy.sh (port 443)
+        const ntfyTopic = 'vcall_' + topic.replace(/[^a-zA-Z0-9_-]/g, '_');
+        let ntfyWs = null;
+        let ntfyReady = false;
+        let ntfyReconnect = null;
+
         const slots = MQTT_BROKERS.map((url, i) => ({
           url,
           cid: myClientId + '-' + i,
@@ -698,10 +704,70 @@
         }));
 
         const checkAllFailed = () => {
-          if (!settled && failCount >= slots.length) {
+          if (!settled && failCount >= totalChannels) {
             settled = true;
             reject(new Error('Брокеры недоступны. Используй запасной режим кодом.'));
           }
+        };
+
+        const deliver = (payload) => {
+          if (!payload || payload.from === myClientId) return;
+          if (payload.id) {
+            if (seenMsgIds.has(payload.id)) return;
+            seenMsgIds.add(payload.id);
+            if (seenMsgIds.size > 100) seenMsgIds.clear();
+          }
+          onMessage(payload);
+        };
+
+        // Channel 0: ntfy.sh over standard HTTPS port 443 (works where 8084/8884 are blocked)
+        const connectNtfy = (isReconnect = false) => {
+          if (closedByUser) return;
+          clearTimeout(ntfyReconnect);
+          if (ntfyWs && ntfyWs.readyState <= 1) {
+            try { ntfyWs.close(); } catch {}
+          }
+          ntfyReady = false;
+          let ws;
+          try {
+            ws = new WebSocket(`wss://ntfy.sh/${ntfyTopic}/ws?since=30s`);
+          } catch {
+            if (!isReconnect) { failCount++; checkAllFailed(); }
+            return;
+          }
+          ntfyWs = ws;
+          let opened = false;
+          const failTimer = setTimeout(() => {
+            if (!opened && !closedByUser) { try { ws.close(); } catch {} }
+          }, 5000);
+
+          ws.onmessage = (ev) => {
+            if (ntfyWs !== ws) return;
+            try {
+              const d = JSON.parse(ev.data);
+              if (d.event === 'open') {
+                clearTimeout(failTimer);
+                opened = true;
+                ntfyReady = true;
+                if (!settled) { settled = true; resolve(client); }
+              } else if (d.event === 'message' && d.message) {
+                deliver(JSON.parse(d.message));
+              }
+            } catch {}
+          };
+
+          ws.onerror = () => {
+            if (!opened && !closedByUser) { clearTimeout(failTimer); try { ws.close(); } catch {} }
+          };
+
+          ws.onclose = () => {
+            if (ntfyWs !== ws) return;
+            clearTimeout(failTimer);
+            ntfyReady = false;
+            if (closedByUser) return;
+            if (!opened && !settled) { failCount++; checkAllFailed(); }
+            ntfyReconnect = setTimeout(() => connectNtfy(true), 2000);
+          };
         };
 
         const sendRaw = (slot, bytes) => {
@@ -790,14 +856,7 @@
                 let pOff = 2 + tLen;
                 if ((hdr & 0x06) > 0) pOff += 2;
                 try {
-                  const payload = JSON.parse(new TextDecoder().decode(body.slice(pOff)));
-                  if (payload.from === myClientId) continue;
-                  if (payload.id) {
-                    if (seenMsgIds.has(payload.id)) continue;
-                    seenMsgIds.add(payload.id);
-                    if (seenMsgIds.size > 100) seenMsgIds.clear();
-                  }
-                  onMessage(payload);
+                  deliver(JSON.parse(new TextDecoder().decode(body.slice(pOff))));
                 } catch {}
               }
             }
@@ -827,7 +886,11 @@
         const client = {
           publish(data) {
             const msg = Object.assign({ id: Math.random().toString(36).slice(2, 10) }, data);
-            const body = concatBytes([encStr(topic), new TextEncoder().encode(JSON.stringify(msg))]);
+            const text = JSON.stringify(msg);
+            if (ntfyReady) {
+              fetch(`https://ntfy.sh/${ntfyTopic}`, { method: 'POST', body: text }).catch(() => {});
+            }
+            const body = concatBytes([encStr(topic), new TextEncoder().encode(text)]);
             const pkt = mqttPacket(0x30, body);
             slots.forEach((slot) => {
               if (slot.ready) sendRaw(slot, pkt);
@@ -835,10 +898,16 @@
           },
           forceReconnect() {
             if (closedByUser) return;
+            connectNtfy(true);
             slots.forEach((slot) => connectSlot(slot, true));
           },
           close() {
             closedByUser = true;
+            clearTimeout(ntfyReconnect);
+            ntfyReady = false;
+            if (ntfyWs && ntfyWs.readyState <= 1) {
+              try { ntfyWs.close(); } catch {}
+            }
             slots.forEach((slot) => {
               clearSlotTimers(slot);
               slot.ready = false;
@@ -849,6 +918,7 @@
           },
         };
 
+        connectNtfy(false);
         slots.forEach((slot) => connectSlot(slot, false));
       });
     }
