@@ -32,17 +32,140 @@
       padding: 16px;
     }
 
-    .app {
+    .layout {
       width: 100%;
-      max-width: 410px;
+      max-width: 420px;
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+      transition: max-width 0.2s ease;
+    }
+
+    .layout.theater {
+      max-width: 1260px;
+    }
+
+    .stage {
+      flex: 1;
+      min-width: 0;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 22px 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 13px;
+      gap: 12px;
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stage-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #07090d;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .video-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
       text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stage-bar .slider-line {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .url-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      flex-shrink: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .layout.theater .app {
+      width: 360px;
+    }
+
+    @media (max-width: 900px) {
+      .layout.theater {
+        flex-direction: column;
+        max-width: 640px;
+      }
+      .layout.theater .app {
+        width: 100%;
+        max-width: none;
+      }
     }
 
     .status {
@@ -71,7 +194,7 @@
     }
 
     .timer {
-      font-size: 40px;
+      font-size: 36px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
@@ -190,7 +313,7 @@
       vertical-align: middle;
     }
 
-    select {
+    select, input[type="text"] {
       width: 100%;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -199,6 +322,7 @@
       padding: 8px 10px;
       font-size: 12px;
     }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
 
     .dev-label {
       font-size: 11px;
@@ -209,14 +333,20 @@
     .btn {
       width: 100%;
       border: 0;
-      border-radius: 14px;
-      padding: 13px 16px;
-      font-size: 15px;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       color: #fff;
       background: var(--accent);
       transition: transform 0.06s, opacity 0.15s;
+    }
+    .btn.sm {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 10px;
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -228,13 +358,19 @@
     .row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 8px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
     }
 
     .stack {
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
     }
 
     textarea {
@@ -263,6 +399,70 @@
       user-select: none;
     }
 
+    /* Chat */
+    .chat-box {
+      background: #0f131a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      text-align: left;
+    }
+
+    .chat-log {
+      height: 155px;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+    }
+
+    .chat-msg {
+      max-width: 88%;
+      padding: 7px 10px;
+      border-radius: 11px;
+      background: var(--card-2);
+      color: var(--text);
+      word-break: break-word;
+      line-height: 1.35;
+      align-self: flex-start;
+    }
+
+    .chat-msg.me {
+      background: rgba(79, 140, 255, 0.22);
+      border: 1px solid rgba(79, 140, 255, 0.35);
+      align-self: flex-end;
+    }
+
+    .chat-msg a {
+      color: #8bb4ff;
+      text-decoration: underline;
+    }
+
+    .chat-time {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 3px;
+      text-align: right;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 6px;
+      padding: 8px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .chat-form input {
+      flex: 1;
+      min-width: 0;
+    }
+
     .hint {
       font-size: 13px;
       color: var(--muted);
@@ -274,117 +474,166 @@
   </style>
 </head>
 <body>
-  <main class="app">
-    <div class="status">
-      <span class="dot" id="dot"></span>
-      <span id="status">Готово</span>
-    </div>
-
-    <div class="timer" id="timer">00:00</div>
-    <div class="stats" id="stats"></div>
-
-    <!-- Главная -->
-    <div id="homeView" class="stack">
-      <button class="btn" id="createRoomBtn">Создать ссылку</button>
-      <details>
-        <summary>Запасной режим (без брокера, кодом)</summary>
-        <div class="stack" style="margin-top:10px;">
-          <button class="btn secondary" id="manualStartBtn">Создать код</button>
-          <textarea id="manualIn" placeholder="Вставь код или ссылку приглашения"></textarea>
-          <button class="btn secondary hidden" id="manualAcceptBtn">Ответить кодом</button>
-        </div>
-      </details>
-    </div>
-
-    <!-- Ожидание собеседника по ссылке -->
-    <div id="hostWaitView" class="stack hidden">
-      <p class="hint">Ссылка скопирована. Отправь её и жди.</p>
-      <button class="btn secondary" id="copyRoomBtn">Скопировать ссылку ещё раз</button>
-      <button class="btn danger" id="hostCancelBtn">Отмена</button>
-    </div>
-
-    <!-- Входящий по ссылке -->
-    <div id="guestView" class="stack hidden">
-      <p class="hint">Тебя зовут в голосовой звонок.</p>
-      <button class="btn green" id="guestAcceptBtn">Принять</button>
-    </div>
-
-    <!-- Ручной режим -->
-    <div id="manualWaitView" class="stack hidden">
-      <p class="hint">Код приглашения скопирован. Отправь его и вставь ответ:</p>
-      <button class="btn secondary" id="copyManualOfferBtn">Скопировать ещё раз</button>
-      <textarea id="manualAnswerIn" placeholder="Вставь ответный код сюда"></textarea>
-      <button class="btn green" id="manualConnectBtn">Соединить</button>
-      <button class="btn secondary" id="manualCancel1">Отмена</button>
-    </div>
-
-    <div id="manualAnswerView" class="stack hidden">
-      <p class="hint">Ответ скопирован. Отправь обратно и не закрывай страницу.</p>
-      <button class="btn secondary" id="copyManualAnswerBtn">Скопировать ответ ещё раз</button>
-      <button class="btn danger" id="manualCancel2">Отмена</button>
-    </div>
-
-    <!-- В звонке -->
-    <div id="callView" class="stack hidden">
-      <div class="remote-pill" id="remoteMicPill">Собеседник: микр. вкл</div>
-
-      <div class="meters">
-        <div class="meter-box">
-          <span>Ты</span>
-          <div class="meter-track"><div class="meter-fill" id="localBar"></div></div>
-        </div>
-        <div class="meter-box">
-          <span>Собеседник</span>
-          <div class="meter-track"><div class="meter-fill" id="remoteBar"></div></div>
+  <div class="layout" id="layout">
+    <!-- Совместный просмотр (Кинозал) -->
+    <section class="stage hidden" id="stage">
+      <div class="stage-head">
+        <span class="stage-title" id="stageTitle">Кинозал</span>
+        <div class="stage-actions">
+          <button class="btn sm" id="shareScreenBtn">Экран / вкладка</button>
+          <button class="btn sm danger hidden" id="stopScreenBtn">Остановить показ</button>
+          <button class="btn sm secondary" id="pickFileBtn">Видеофайл</button>
+          <button class="btn sm secondary" id="fullscreenBtn">Полный экран</button>
+          <button class="btn sm secondary" id="closeStageBtn">Скрыть</button>
         </div>
       </div>
 
-      <div class="control-box">
+      <div class="video-wrap" id="videoWrap">
+        <video id="movieVideo" autoplay playsinline controls></video>
+        <div class="video-empty" id="videoEmpty">
+          <strong>Выбери способ просмотра:</strong>
+          <span>«Экран / вкладка» — стрим любого сайта со звуком вкладки (Кинопоиск, YouTube, плеер).</span>
+          <span>«Видеофайл» или прямая ссылка — синхронная пауза и перемотка (идеальное качество).</span>
+        </div>
+      </div>
+
+      <div class="stage-bar">
         <div class="slider-line">
-          <div class="slider-head"><span>Громкость собеседника</span><strong id="volVal">100%</strong></div>
-          <input type="range" id="volRange" min="0" max="2" step="0.05" value="1" />
+          <div class="slider-head"><span>Громкость фильма</span><strong id="movieVolVal">80%</strong></div>
+          <input type="range" id="movieVolRange" min="0" max="1" step="0.02" value="0.8" />
         </div>
-
-        <label class="toggle-row">
-          <span>Гасить шум собеседника<span class="ai-tag hidden" id="rxAiTag">AI</span></span>
-          <input type="checkbox" id="rxNoiseToggle" />
-        </label>
-
-        <div class="slider-line hidden" id="rxThreshBox">
-          <div class="slider-head"><span>Порог тишины</span><strong id="rxThreshVal">14</strong></div>
-          <input type="range" id="rxThreshRange" min="0" max="60" step="2" value="14" />
+        <div class="url-row">
+          <input type="text" id="movieUrlIn" placeholder="Прямая ссылка на .mp4 / .webm (синхронно у обоих)" />
+          <button class="btn sm secondary" id="loadUrlBtn">Открыть</button>
         </div>
+      </div>
 
-        <label class="toggle-row">
-          <span>Шумодав моего микрофона<span class="ai-tag hidden" id="txAiTag">AI</span></span>
-          <input type="checkbox" id="txNoiseToggle" checked />
-        </label>
+      <input type="file" id="movieFileIn" accept="video/*" class="hidden" />
+    </section>
 
+    <!-- Панель звонка и чата -->
+    <main class="app">
+      <div class="status">
+        <span class="dot" id="dot"></span>
+        <span id="status">Готово</span>
+      </div>
+
+      <div class="timer" id="timer">00:00</div>
+      <div class="stats" id="stats"></div>
+
+      <!-- Главная -->
+      <div id="homeView" class="stack">
+        <button class="btn" id="createRoomBtn">Создать ссылку</button>
         <details>
-          <summary>Устройства (микрофон / наушники)</summary>
-          <div class="stack" style="margin-top:8px;gap:8px;">
-            <div>
-              <div class="dev-label">Микрофон</div>
-              <select id="micSelect"></select>
-            </div>
-            <div id="spkBox">
-              <div class="dev-label">Наушники / вывод</div>
-              <select id="spkSelect"></select>
-            </div>
+          <summary>Запасной режим (без брокера, кодом)</summary>
+          <div class="stack" style="margin-top:10px;">
+            <button class="btn secondary" id="manualStartBtn">Создать код</button>
+            <textarea id="manualIn" placeholder="Вставь код или ссылку приглашения"></textarea>
+            <button class="btn secondary hidden" id="manualAcceptBtn">Ответить кодом</button>
           </div>
         </details>
       </div>
 
-      <div class="row">
-        <button class="btn secondary" id="muteBtn">Микр. вкл (M)</button>
-        <button class="btn danger" id="hangupBtn">Сбросить</button>
+      <!-- Ожидание собеседника по ссылке -->
+      <div id="hostWaitView" class="stack hidden">
+        <p class="hint">Ссылка скопирована. Отправь её и жди.</p>
+        <button class="btn secondary" id="copyRoomBtn">Скопировать ссылку ещё раз</button>
+        <button class="btn danger" id="hostCancelBtn">Отмена</button>
       </div>
-    </div>
 
-    <p class="hint" id="msg"></p>
-  </main>
+      <!-- Входящий по ссылке -->
+      <div id="guestView" class="stack hidden">
+        <p class="hint">Тебя зовут в голосовой звонок.</p>
+        <button class="btn green" id="guestAcceptBtn">Принять</button>
+      </div>
 
-  <!-- Anchor element keeps Chromium playing WebRTC remote stream inside AudioContext -->
+      <!-- Ручной режим -->
+      <div id="manualWaitView" class="stack hidden">
+        <p class="hint">Код приглашения скопирован. Отправь его и вставь ответ:</p>
+        <button class="btn secondary" id="copyManualOfferBtn">Скопировать ещё раз</button>
+        <textarea id="manualAnswerIn" placeholder="Вставь ответный код сюда"></textarea>
+        <button class="btn green" id="manualConnectBtn">Соединить</button>
+        <button class="btn secondary" id="manualCancel1">Отмена</button>
+      </div>
+
+      <div id="manualAnswerView" class="stack hidden">
+        <p class="hint">Ответ скопирован. Отправь обратно и не закрывай страницу.</p>
+        <button class="btn secondary" id="copyManualAnswerBtn">Скопировать ответ ещё раз</button>
+        <button class="btn danger" id="manualCancel2">Отмена</button>
+      </div>
+
+      <!-- В звонке -->
+      <div id="callView" class="stack hidden">
+        <div class="remote-pill" id="remoteMicPill">Собеседник: микр. вкл</div>
+
+        <div class="meters">
+          <div class="meter-box">
+            <span>Ты</span>
+            <div class="meter-track"><div class="meter-fill" id="localBar"></div></div>
+          </div>
+          <div class="meter-box">
+            <span>Собеседник</span>
+            <div class="meter-track"><div class="meter-fill" id="remoteBar"></div></div>
+          </div>
+        </div>
+
+        <div class="control-box">
+          <div class="slider-line">
+            <div class="slider-head"><span>Громкость собеседника</span><strong id="volVal">100%</strong></div>
+            <input type="range" id="volRange" min="0" max="2" step="0.05" value="1" />
+          </div>
+
+          <label class="toggle-row">
+            <span>Гасить шум собеседника<span class="ai-tag hidden" id="rxAiTag">AI</span></span>
+            <input type="checkbox" id="rxNoiseToggle" />
+          </label>
+
+          <div class="slider-line hidden" id="rxThreshBox">
+            <div class="slider-head"><span>Порог тишины</span><strong id="rxThreshVal">14</strong></div>
+            <input type="range" id="rxThreshRange" min="0" max="60" step="2" value="14" />
+          </div>
+
+          <label class="toggle-row">
+            <span>Шумодав моего микрофона<span class="ai-tag hidden" id="txAiTag">AI</span></span>
+            <input type="checkbox" id="txNoiseToggle" checked />
+          </label>
+
+          <details>
+            <summary>Устройства (микрофон / наушники)</summary>
+            <div class="stack" style="margin-top:8px;gap:8px;">
+              <div>
+                <div class="dev-label">Микрофон</div>
+                <select id="micSelect"></select>
+              </div>
+              <div id="spkBox">
+                <div class="dev-label">Наушники / вывод</div>
+                <select id="spkSelect"></select>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="row-3">
+          <button class="btn secondary" id="muteBtn">Микр. (M)</button>
+          <button class="btn secondary" id="theaterBtn">Кинозал</button>
+          <button class="btn danger" id="hangupBtn">Сбросить</button>
+        </div>
+
+        <!-- Чат -->
+        <div class="chat-box">
+          <div class="chat-log" id="chatLog"></div>
+          <form class="chat-form" id="chatForm">
+            <input type="text" id="chatIn" placeholder="Сообщение или ссылка..." autocomplete="off" />
+            <button class="btn sm" type="submit">→</button>
+          </form>
+        </div>
+      </div>
+
+      <p class="hint" id="msg"></p>
+    </main>
+  </div>
+
+  <!-- Anchor element keeps Chromium playing WebRTC remote voice stream inside AudioContext -->
   <audio id="remoteAudio" autoplay playsinline muted></audio>
 
   <script>
@@ -399,7 +648,7 @@
       }],
     };
 
-    // shortcut: public MQTT brokers can be blocked in some RF networks; manual code mode stays as fallback.
+    // Pure WebSocket MQTT brokers (no fetch/CORS restrictions like ntfy.sh had).
     const MQTT_BROKERS = [
       'wss://broker.emqx.io:8084/mqtt',
       'wss://broker.hivemq.com:8884/mqtt',
@@ -408,6 +657,18 @@
     const RNNOISE_PROCESSOR_ID = '@sapphi-red/web-noise-suppressor/rnnoise';
 
     const $ = (id) => document.getElementById(id);
+    const layout = $('layout');
+    const stage = $('stage');
+    const stageTitle = $('stageTitle');
+    const movieVideo = $('movieVideo');
+    const videoEmpty = $('videoEmpty');
+    const movieVolRange = $('movieVolRange');
+    const movieVolVal = $('movieVolVal');
+    const movieUrlIn = $('movieUrlIn');
+    const movieFileIn = $('movieFileIn');
+    const shareScreenBtn = $('shareScreenBtn');
+    const stopScreenBtn = $('stopScreenBtn');
+
     const dot = $('dot');
     const statusEl = $('status');
     const timerEl = $('timer');
@@ -430,6 +691,8 @@
     const spkSelect = $('spkSelect');
     const spkBox = $('spkBox');
     const muteBtn = $('muteBtn');
+    const chatLog = $('chatLog');
+    const chatIn = $('chatIn');
 
     const views = {
       home: $('homeView'),
@@ -444,9 +707,15 @@
     let dc = null;
     let rawMicStream = null;
     let sendStream = null;
-    let remoteStream = null;
-    let audioCtx = null;
+    let remoteVoiceTrackId = null;
+    let remoteMovieStream = null;
+    let screenStream = null;
+    let screenSenders = [];
+    let movieMode = 'none'; // 'none' | 'screen-local' | 'screen-remote' | 'sync'
+    let movieBlobUrl = '';
+    let suppressSyncUntil = 0;
 
+    let audioCtx = null;
     let rnnoiseWasm = null;
     let rnnoiseReady = false;
     let rnnoiseLoadPromise = null;
@@ -504,6 +773,11 @@
           volRange.value = String(p.vol);
           volVal.textContent = Math.round(p.vol * 100) + '%';
         }
+        if (typeof p.movieVol === 'number' && p.movieVol >= 0 && p.movieVol <= 1) {
+          movieVolRange.value = String(p.movieVol);
+          movieVolVal.textContent = Math.round(p.movieVol * 100) + '%';
+          movieVideo.volume = p.movieVol;
+        }
         if (typeof p.rxNoise === 'boolean') rxNoiseToggle.checked = p.rxNoise;
         if (typeof p.rxThresh === 'number') {
           rxThreshRange.value = String(p.rxThresh);
@@ -520,6 +794,7 @@
       try {
         localStorage.setItem('vcall_prefs', JSON.stringify({
           vol: Number(volRange.value),
+          movieVol: Number(movieVolRange.value),
           rxNoise: rxNoiseToggle.checked,
           rxThresh: Number(rxThreshRange.value),
           txNoise: txNoiseToggle.checked,
@@ -574,7 +849,6 @@
       return audioCtx;
     }
 
-    // --- Synthesized UI sounds (no external audio files) ---
     function playTone(freqs, dur = 0.13, vol = 0.28) {
       try {
         const ctx = ensureAudioCtx();
@@ -596,7 +870,158 @@
       } catch {}
     }
 
-    // --- RNNoise WASM loader (local files, no CDN) ---
+    function sendCtl(obj) {
+      if (dc && dc.readyState === 'open') {
+        dc.send(JSON.stringify(obj));
+        return true;
+      }
+      return false;
+    }
+
+    // --- Chat (plain text + safe clickable links, zero innerHTML) ---
+    function appendChat(text, isMe) {
+      const box = document.createElement('div');
+      box.className = 'chat-msg' + (isMe ? ' me' : '');
+      const urlRe = /(https?:\/\/[^\s]+)/g;
+      let last = 0;
+      let m;
+      while ((m = urlRe.exec(text)) !== null) {
+        if (m.index > last) box.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const a = document.createElement('a');
+        a.href = m[0];
+        a.textContent = m[0];
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        box.appendChild(a);
+        last = urlRe.lastIndex;
+      }
+      if (last < text.length) box.appendChild(document.createTextNode(text.slice(last)));
+
+      const tm = document.createElement('span');
+      tm.className = 'chat-time';
+      const d = new Date();
+      tm.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      box.appendChild(tm);
+
+      chatLog.appendChild(box);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    // --- Theater / Watch Party (Screen share with tab audio + Synced file/URL) ---
+    function openTheater(open = true) {
+      stage.classList.toggle('hidden', !open);
+      layout.classList.toggle('theater', open);
+    }
+
+    function clearMovieMedia() {
+      if (movieBlobUrl) { URL.revokeObjectURL(movieBlobUrl); movieBlobUrl = ''; }
+      movieVideo.pause();
+      movieVideo.srcObject = null;
+      movieVideo.removeAttribute('src');
+      movieVideo.load();
+      movieVideo.muted = false;
+      remoteMovieStream = null;
+      movieMode = 'none';
+      videoEmpty.classList.remove('hidden');
+      stageTitle.textContent = 'Кинозал';
+    }
+
+    async function renegotiateOverDc() {
+      if (!pc || !dc || dc.readyState !== 'open') return;
+      try {
+        const offer = await pc.createOffer();
+        offer.sdp = tuneOpus(offer.sdp);
+        await pc.setLocalDescription(offer);
+        sendCtl({ t: 'reneg-offer', sdp: await encode(pc.localDescription) });
+      } catch {}
+    }
+
+    async function startScreenShare() {
+      if (!pc) return;
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        note('Браузер не поддерживает показ экрана.');
+        return;
+      }
+      try {
+        stopScreenShare(false);
+        const s = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 30, max: 60 } },
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        screenStream = s;
+        clearMovieMedia();
+        movieMode = 'screen-local';
+        openTheater(true);
+        videoEmpty.classList.add('hidden');
+        stageTitle.textContent = 'Кинозал · твой показ';
+        movieVideo.srcObject = s;
+        movieVideo.muted = true; // Avoid hearing your own shared tab twice.
+        movieVideo.play().catch(() => {});
+
+        screenSenders = [];
+        s.getTracks().forEach((track) => {
+          screenSenders.push(pc.addTrack(track, s));
+          track.onended = () => stopScreenShare(true);
+        });
+
+        shareScreenBtn.classList.add('hidden');
+        stopScreenBtn.classList.remove('hidden');
+        await renegotiateOverDc();
+      } catch {
+        // User cancelled screen picker
+      }
+    }
+
+    async function stopScreenShare(notify = true) {
+      if (screenStream) {
+        screenStream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+        screenStream = null;
+      }
+      if (pc && screenSenders.length) {
+        screenSenders.forEach((sender) => {
+          try { pc.removeTrack(sender); } catch {}
+        });
+        screenSenders = [];
+        if (notify) {
+          sendCtl({ t: 'screen-stop' });
+          await renegotiateOverDc();
+        }
+      }
+      shareScreenBtn.classList.remove('hidden');
+      stopScreenBtn.classList.add('hidden');
+      if (movieMode === 'screen-local') clearMovieMedia();
+    }
+
+    function loadSyncedVideo(src, label, isBlob = false) {
+      if (screenStream) stopScreenShare(true);
+      clearMovieMedia();
+      if (isBlob) movieBlobUrl = src;
+      movieMode = 'sync';
+      openTheater(true);
+      videoEmpty.classList.add('hidden');
+      stageTitle.textContent = 'Кинозал · ' + label;
+      movieVideo.muted = false;
+      movieVideo.volume = Number(movieVolRange.value);
+      movieVideo.src = src;
+      movieVideo.load();
+    }
+
+    function emitSync(action) {
+      if (movieMode !== 'sync' || Date.now() < suppressSyncUntil) return;
+      sendCtl({ t: 'sync', action, time: movieVideo.currentTime });
+    }
+
+    function applySync(msg) {
+      if (movieMode !== 'sync') return;
+      suppressSyncUntil = Date.now() + 500;
+      if (typeof msg.time === 'number' && Math.abs(movieVideo.currentTime - msg.time) > 0.45) {
+        movieVideo.currentTime = msg.time;
+      }
+      if (msg.action === 'play') movieVideo.play().catch(() => {});
+      else if (msg.action === 'pause') movieVideo.pause();
+    }
+
+    // --- RNNoise WASM loader ---
     async function ensureRnnoise() {
       if (rnnoiseReady) return true;
       if (rnnoiseLoadPromise) return rnnoiseLoadPromise;
@@ -685,7 +1110,7 @@
       rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked || rnnoiseReady);
     }
 
-    // --- Minimal MQTT 3.1.1 pool over WebSocket (waits for SUBACK, detects dead VPN sockets) ---
+    // --- Minimal MQTT 3.1.1 pool over WebSocket (waits for SUBACK, flushes outbox) ---
     function encStr(str) {
       const b = new TextEncoder().encode(str);
       const out = new Uint8Array(2 + b.length);
@@ -723,11 +1148,7 @@
         let closedByUser = false;
         let settled = false;
         let failCount = 0;
-        const totalChannels = MQTT_BROKERS.length + 1; // +1 for ntfy.sh (port 443)
-        const ntfyTopic = 'vcall_' + topic.replace(/[^a-zA-Z0-9_-]/g, '_');
-        let ntfyWs = null;
-        let ntfyReady = false;
-        let ntfyReconnect = null;
+        const outbox = [];
 
         const slots = MQTT_BROKERS.map((url, i) => ({
           url,
@@ -740,7 +1161,7 @@
         }));
 
         const checkAllFailed = () => {
-          if (!settled && failCount >= totalChannels) {
+          if (!settled && failCount >= slots.length) {
             settled = true;
             reject(new Error('Брокеры недоступны. Используй запасной режим кодом.'));
           }
@@ -751,63 +1172,18 @@
           if (payload.id) {
             if (seenMsgIds.has(payload.id)) return;
             seenMsgIds.add(payload.id);
-            if (seenMsgIds.size > 100) seenMsgIds.clear();
+            if (seenMsgIds.size > 150) seenMsgIds.clear();
           }
           onMessage(payload);
         };
 
-        // Channel 0: ntfy.sh over standard HTTPS port 443 (works where 8084/8884 are blocked)
-        const connectNtfy = (isReconnect = false) => {
-          if (closedByUser) return;
-          clearTimeout(ntfyReconnect);
-          if (ntfyWs && ntfyWs.readyState <= 1) {
-            try { ntfyWs.close(); } catch {}
-          }
-          ntfyReady = false;
-          let ws;
-          try {
-            ws = new WebSocket(`wss://ntfy.sh/${ntfyTopic}/ws?since=30s`);
-          } catch {
-            if (!isReconnect) { failCount++; checkAllFailed(); }
-            return;
-          }
-          ntfyWs = ws;
-          let opened = false;
-          const failTimer = setTimeout(() => {
-            if (!opened && !closedByUser) { try { ws.close(); } catch {} }
-          }, 5000);
-
-          ws.onmessage = (ev) => {
-            if (ntfyWs !== ws) return;
-            try {
-              const d = JSON.parse(ev.data);
-              if (d.event === 'open') {
-                clearTimeout(failTimer);
-                opened = true;
-                ntfyReady = true;
-                if (!settled) { settled = true; resolve(client); }
-              } else if (d.event === 'message' && d.message) {
-                deliver(JSON.parse(d.message));
-              }
-            } catch {}
-          };
-
-          ws.onerror = () => {
-            if (!opened && !closedByUser) { clearTimeout(failTimer); try { ws.close(); } catch {} }
-          };
-
-          ws.onclose = () => {
-            if (ntfyWs !== ws) return;
-            clearTimeout(failTimer);
-            ntfyReady = false;
-            if (closedByUser) return;
-            if (!opened && !settled) { failCount++; checkAllFailed(); }
-            ntfyReconnect = setTimeout(() => connectNtfy(true), 2000);
-          };
-        };
-
         const sendRaw = (slot, bytes) => {
           if (slot.ws && slot.ws.readyState === WebSocket.OPEN) slot.ws.send(bytes);
+        };
+
+        const flushOutboxTo = (slot) => {
+          if (!slot.ready || !outbox.length) return;
+          outbox.forEach((pkt) => sendRaw(slot, pkt));
         };
 
         const clearSlotTimers = (slot) => {
@@ -872,13 +1248,13 @@
                 clearTimeout(failTimer);
                 subDone = true;
                 slot.ready = true;
+                flushOutboxTo(slot);
                 clearInterval(slot.pingId);
                 slot.pingId = setInterval(() => {
                   if (slot.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
                   sendRaw(slot, new Uint8Array([0xc0, 0x00]));
                   clearTimeout(slot.pongTimer);
                   slot.pongTimer = setTimeout(() => {
-                    // Dead socket after VPN/network switch: force reconnect.
                     if (slot.ws === ws && !closedByUser) {
                       try { ws.close(); } catch {}
                     }
@@ -922,28 +1298,21 @@
         const client = {
           publish(data) {
             const msg = Object.assign({ id: Math.random().toString(36).slice(2, 10) }, data);
-            const text = JSON.stringify(msg);
-            if (ntfyReady) {
-              fetch(`https://ntfy.sh/${ntfyTopic}`, { method: 'POST', body: text }).catch(() => {});
-            }
-            const body = concatBytes([encStr(topic), new TextEncoder().encode(text)]);
+            const body = concatBytes([encStr(topic), new TextEncoder().encode(JSON.stringify(msg))]);
             const pkt = mqttPacket(0x30, body);
+            // Keep recent packets so a slower broker receives them once subscribed.
+            outbox.push(pkt);
+            if (outbox.length > 12) outbox.shift();
             slots.forEach((slot) => {
               if (slot.ready) sendRaw(slot, pkt);
             });
           },
           forceReconnect() {
             if (closedByUser) return;
-            connectNtfy(true);
             slots.forEach((slot) => connectSlot(slot, true));
           },
           close() {
             closedByUser = true;
-            clearTimeout(ntfyReconnect);
-            ntfyReady = false;
-            if (ntfyWs && ntfyWs.readyState <= 1) {
-              try { ntfyWs.close(); } catch {}
-            }
             slots.forEach((slot) => {
               clearSlotTimers(slot);
               slot.ready = false;
@@ -954,7 +1323,6 @@
           },
         };
 
-        connectNtfy(false);
         slots.forEach((slot) => connectSlot(slot, false));
       });
     }
@@ -1077,7 +1445,6 @@
 
     function setupRemoteAudio(stream) {
       teardownRemoteAudio();
-      remoteStream = stream;
       remoteAudio.srcObject = stream;
       remoteAudio.muted = true;
       remoteAudio.play().catch(() => {});
@@ -1137,7 +1504,6 @@
         const lRaw = localMuted ? 0 : rmsLevel(txAnalyser);
         const rRaw = remoteMuted ? 0 : rmsLevel(rxAnalyser);
 
-        // When RNNoise is active, keep gate open so AI handles suppression cleanly.
         if (txGate && audioCtx) {
           const target = !txNoiseToggle.checked || rnnoiseReady || lRaw >= 8 ? 1 : 0.08;
           txGate.gain.setTargetAtTime(target, now, target === 1 ? 0.015 : 0.14);
@@ -1156,7 +1522,7 @@
       meterRaf = requestAnimationFrame(tick);
     }
 
-    // --- Stats (ping + packet loss) ---
+    // --- Stats ---
     function startStats() {
       if (statsId) return;
       prevPacketsLost = 0;
@@ -1203,15 +1569,13 @@
     }
 
     function sendMuteState() {
-      if (dc && dc.readyState === 'open') {
-        dc.send(JSON.stringify({ m: localMuted }));
-      }
+      sendCtl({ m: localMuted });
     }
 
     function applyMute() {
       if (rawMicStream) rawMicStream.getAudioTracks().forEach((t) => (t.enabled = !localMuted));
       if (sendStream) sendStream.getAudioTracks().forEach((t) => (t.enabled = !localMuted));
-      muteBtn.textContent = localMuted ? 'Микр. выкл (M)' : 'Микр. вкл (M)';
+      muteBtn.textContent = localMuted ? 'Выкл (M)' : 'Микр. (M)';
       muteBtn.classList.toggle('muted-on', localMuted);
       sendMuteState();
     }
@@ -1219,13 +1583,33 @@
     function bindDataChannel(channel) {
       dc = channel;
       dc.onopen = () => sendMuteState();
-      dc.onmessage = (ev) => {
+      dc.onmessage = async (ev) => {
         try {
           const data = JSON.parse(ev.data);
           if (typeof data.m === 'boolean' && data.m !== remoteMuted) {
             remoteMuted = data.m;
             updateRemoteMicUI();
             playTone(remoteMuted ? [420] : [560], 0.1, 0.22);
+          } else if (data.t === 'chat' && typeof data.text === 'string') {
+            appendChat(data.text, false);
+            playTone([620], 0.08, 0.16);
+          } else if (data.t === 'reneg-offer' && pc) {
+            const desc = typeof data.sdp === 'string' ? await decode(data.sdp) : data.sdp;
+            await pc.setRemoteDescription(desc);
+            const ans = await pc.createAnswer();
+            ans.sdp = tuneOpus(ans.sdp);
+            await pc.setLocalDescription(ans);
+            sendCtl({ t: 'reneg-answer', sdp: await encode(pc.localDescription) });
+          } else if (data.t === 'reneg-answer' && pc && pc.signalingState === 'have-local-offer') {
+            const desc = typeof data.sdp === 'string' ? await decode(data.sdp) : data.sdp;
+            await pc.setRemoteDescription(desc);
+          } else if (data.t === 'screen-stop') {
+            if (movieMode === 'screen-remote') clearMovieMedia();
+          } else if (data.t === 'movie-url' && typeof data.url === 'string') {
+            movieUrlIn.value = data.url;
+            loadSyncedVideo(data.url, 'по ссылке', false);
+          } else if (data.t === 'sync') {
+            applySync(data);
           }
         } catch {}
       };
@@ -1295,11 +1679,37 @@
     function createPc(isHost) {
       if (pc) pc.close();
       pendingCandidates = [];
+      remoteVoiceTrackId = null;
       pc = new RTCPeerConnection(ICE);
       if (isHost) bindDataChannel(pc.createDataChannel('ctl'));
       else pc.ondatachannel = (ev) => bindDataChannel(ev.channel);
 
-      pc.ontrack = (ev) => setupRemoteAudio(ev.streams[0]);
+      pc.ontrack = (ev) => {
+        const track = ev.track;
+        if (track.kind === 'audio' && !remoteVoiceTrackId) {
+          remoteVoiceTrackId = track.id;
+          setupRemoteAudio(ev.streams[0] || new MediaStream([track]));
+          return;
+        }
+        // Video track or secondary audio track belongs to shared movie/screen.
+        if (movieMode !== 'screen-remote') {
+          clearMovieMedia();
+          movieMode = 'screen-remote';
+          remoteMovieStream = new MediaStream();
+          openTheater(true);
+          videoEmpty.classList.add('hidden');
+          stageTitle.textContent = 'Кинозал · показ собеседника';
+          movieVideo.muted = false;
+          movieVideo.volume = Number(movieVolRange.value);
+          movieVideo.srcObject = remoteMovieStream;
+        }
+        remoteMovieStream.addTrack(track);
+        movieVideo.play().catch(() => {});
+        track.onended = () => {
+          if (movieMode === 'screen-remote') clearMovieMedia();
+        };
+      };
+
       pc.onicecandidate = (ev) => {
         if (ev.candidate && mqtt) {
           mqtt.publish({ t: 'ice', from: myClientId, c: ev.candidate });
@@ -1413,7 +1823,7 @@
         const sendJoin = () => mqtt && mqtt.publish({ t: 'join', from: myClientId });
         sendJoin();
         clearInterval(joinRetryId);
-        joinRetryId = setInterval(sendJoin, 4000);
+        joinRetryId = setInterval(sendJoin, 3500);
         armConnectTimeout();
         setStatus('Соединяю...', 'wait');
       } catch (e) {
@@ -1582,6 +1992,9 @@
 
     function reset() {
       if (wasConnected) playTone([340], 0.16, 0.24);
+      stopScreenShare(false);
+      clearMovieMedia();
+      openTheater(false);
       clearInterval(joinRetryId);
       clearTimeout(iceRestartTimer);
       clearConnectTimeout();
@@ -1594,13 +2007,13 @@
       if (txRnnoise) { try { txRnnoise.port.postMessage('destroy'); } catch {} txRnnoise = null; }
       teardownRemoteAudio();
       sendStream = null;
-      remoteStream = null;
+      remoteVoiceTrackId = null;
       remoteAudio.srcObject = null;
       if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
       txSrcNode = txHighpass = txGate = txAnalyser = txDest = null;
       localMuted = false;
       remoteMuted = false;
-      muteBtn.textContent = 'Микр. вкл (M)';
+      muteBtn.textContent = 'Микр. (M)';
       muteBtn.classList.remove('muted-on');
       wasConnected = false;
       lastOfferAt = 0;
@@ -1612,6 +2025,8 @@
       $('guestAcceptBtn').disabled = false;
       localBar.style.width = '0%';
       remoteBar.style.width = '0%';
+      chatLog.innerHTML = '';
+      chatIn.value = '';
       $('manualIn').value = '';
       $('manualAnswerIn').value = '';
       $('manualAcceptBtn').classList.add('hidden');
@@ -1622,7 +2037,7 @@
       show('home');
     }
 
-    // Events
+    // --- UI Events ---
     $('createRoomBtn').onclick = hostRoom;
     $('copyRoomBtn').onclick = async () => note((await copy(roomUrl)) ? 'Скопировано.' : 'Не вышло.');
     $('hostCancelBtn').onclick = reset;
@@ -1645,12 +2060,58 @@
     $('manualCancel1').onclick = reset;
     $('manualCancel2').onclick = reset;
 
-    muteBtn.onclick = () => {
-      localMuted = !localMuted;
-      applyMute();
-    };
+    muteBtn.onclick = () => { localMuted = !localMuted; applyMute(); };
+    $('theaterBtn').onclick = () => openTheater(stage.classList.contains('hidden'));
+    $('closeStageBtn').onclick = () => openTheater(false);
     $('hangupBtn').onclick = reset;
 
+    // Chat submit
+    $('chatForm').onsubmit = (e) => {
+      e.preventDefault();
+      const text = chatIn.value.trim();
+      if (!text) return;
+      if (sendCtl({ t: 'chat', text })) {
+        appendChat(text, true);
+        chatIn.value = '';
+      } else {
+        note('Чат доступен после соединения.');
+      }
+    };
+
+    // Theater controls
+    shareScreenBtn.onclick = startScreenShare;
+    stopScreenBtn.onclick = () => stopScreenShare(true);
+    $('pickFileBtn').onclick = () => movieFileIn.click();
+    movieFileIn.onchange = () => {
+      const f = movieFileIn.files?.[0];
+      if (!f) return;
+      loadSyncedVideo(URL.createObjectURL(f), f.name, true);
+      movieFileIn.value = '';
+    };
+    $('loadUrlBtn').onclick = () => {
+      const url = movieUrlIn.value.trim();
+      if (!url) return;
+      loadSyncedVideo(url, 'по ссылке', false);
+      sendCtl({ t: 'movie-url', url });
+    };
+    $('fullscreenBtn').onclick = () => {
+      const el = $('videoWrap');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else el.requestFullscreen?.().catch(() => {});
+    };
+
+    movieVolRange.oninput = () => {
+      const v = Number(movieVolRange.value);
+      movieVolVal.textContent = Math.round(v * 100) + '%';
+      movieVideo.volume = v;
+      savePrefs();
+    };
+
+    movieVideo.addEventListener('play', () => emitSync('play'));
+    movieVideo.addEventListener('pause', () => emitSync('pause'));
+    movieVideo.addEventListener('seeked', () => emitSync('seek'));
+
+    // Voice & noise controls
     volRange.oninput = () => {
       const v = Number(volRange.value);
       volVal.textContent = Math.round(v * 100) + '%';
@@ -1678,7 +2139,6 @@
 
     loadPrefs();
 
-    // Reconnect MQTT + ICE on network/VPN changes
     window.addEventListener('online', () => {
       if (!mqtt) return;
       mqtt.forceReconnect();
@@ -1693,7 +2153,6 @@
       if (wasConnected) setStatus('Нет интернета...', 'wait');
     });
 
-    // Hotkey: M toggles mute
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'KeyM' || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = document.activeElement?.tagName;
@@ -1704,7 +2163,6 @@
       applyMute();
     });
 
-    // Route hash on load
     if (location.hash.startsWith('#r=')) {
       roomId = location.hash.slice(3).trim();
       setStatus('Входящий звонок', 'wait');
