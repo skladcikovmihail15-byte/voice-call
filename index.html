@@ -865,6 +865,24 @@
       transition: opacity 0.25s;
     }
 
+    .easter {
+      position: fixed;
+      left: 22px;
+      bottom: 18px;
+      z-index: 3;
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      color: var(--pink);
+      opacity: 0.08;
+      user-select: none;
+      transition: opacity 1.1s var(--ease), text-shadow 1.1s var(--ease);
+    }
+    .easter:hover {
+      opacity: 0.55;
+      text-shadow: 0 0 14px rgba(245, 184, 207, 0.55);
+    }
+
     @media (max-width: 760px) {
       .stage { padding: 18px 16px 20px; }
       .orbs { gap: 22px; }
@@ -1067,6 +1085,8 @@
       <select id="spkSelect"></select>
     </div>
   </div>
+
+  <div class="easter">Настенька я люблю тебя</div>
 
   <!-- Anchor element keeps Chromium playing WebRTC remote voice stream inside AudioContext -->
   <audio id="remoteAudio" autoplay playsinline muted></audio>
