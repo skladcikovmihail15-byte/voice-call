@@ -809,6 +809,7 @@
         if (typeof p.spk === 'string') savedSpkId = p.spk;
         rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked || rnnoiseReady);
       } catch {}
+      movieVideo.volume = Number(movieVolRange.value);
     }
 
     function savePrefs() {
@@ -1193,7 +1194,7 @@
           if (payload.id) {
             if (seenMsgIds.has(payload.id)) return;
             seenMsgIds.add(payload.id);
-            if (seenMsgIds.size > 150) seenMsgIds.clear();
+            if (seenMsgIds.size > 150) seenMsgIds.delete(seenMsgIds.values().next().value);
           }
           onMessage(payload);
         };
@@ -1642,6 +1643,10 @@
             playTone([620], 0.08, 0.16);
           } else if (data.t === 'reneg-offer' && pc) {
             const desc = typeof data.sdp === 'string' ? await decode(data.sdp) : data.sdp;
+            if (pc.signalingState !== 'stable') {
+              if (role === 'guest') await pc.setLocalDescription({ type: 'rollback' });
+              else return;
+            }
             await pc.setRemoteDescription(desc);
             const ans = await pc.createAnswer();
             ans.sdp = tuneOpus(ans.sdp);
@@ -1652,7 +1657,7 @@
             await pc.setRemoteDescription(desc);
           } else if (data.t === 'screen-stop') {
             if (movieMode === 'screen-remote') clearMovieMedia();
-          } else if (data.t === 'movie-url' && typeof data.url === 'string') {
+          } else if (data.t === 'movie-url' && typeof data.url === 'string' && /^https?:\/\//i.test(data.url)) {
             movieUrlIn.value = data.url;
             loadSyncedVideo(data.url, 'по ссылке', false);
           } else if (data.t === 'sync') {
@@ -1860,6 +1865,8 @@
       iceRestartAttempts = 0;
       seenMsgIds.clear();
       pendingCandidates = [];
+      $('createRoomBtn').disabled = true;
+      $('guestAcceptBtn').disabled = true;
       roomId = reuseRoomId || genRoom();
       roomUrl = location.origin + location.pathname + '#r=' + roomId;
       history.replaceState(null, '', '#r=' + roomId);
@@ -1883,6 +1890,8 @@
           note(copied ? 'Ссылка в буфере.' : 'Нажми «Скопировать ссылку ещё раз».');
         }
       } catch (e) {
+        $('createRoomBtn').disabled = false;
+        $('guestAcceptBtn').disabled = false;
         setStatus('Ошибка', 'err');
         note(e.message || 'Не удалось создать ссылку.');
       }
@@ -1960,12 +1969,7 @@
       } else if (role === 'guest' && msg.t === 'offer') {
         clearInterval(joinRetryId);
         const remoteDesc = typeof msg.sdp === 'string' ? await decode(msg.sdp) : msg.sdp;
-        const reuse = Boolean(msg.restart && pc && pc.signalingState === 'stable');
-        let peer = reuse ? pc : createPc(false);
-        if (!reuse) {
-          sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
-        }
-        try {
+        const acceptOffer = async (peer) => {
           note('Принимаю приглашение...');
           await peer.setRemoteDescription(remoteDesc);
           await flushCandidates(peer);
@@ -1976,18 +1980,16 @@
           mqtt.publish({ t: 'answer', from: myClientId, sdp: await encode(peer.localDescription) });
           note('Ответ отправлен, соединяю...');
           armConnectTimeout();
+        };
+        const reuse = Boolean(msg.restart && pc && pc.signalingState === 'stable');
+        let peer = reuse ? pc : createPc(false);
+        if (!reuse) sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
+        try {
+          await acceptOffer(peer);
         } catch {
           peer = createPc(false);
           sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
-          await peer.setRemoteDescription(remoteDesc);
-          await flushCandidates(peer);
-          const answer = await peer.createAnswer();
-          answer.sdp = tuneOpus(answer.sdp);
-          await peer.setLocalDescription(answer);
-          await waitIce(peer, 1200);
-          mqtt.publish({ t: 'answer', from: myClientId, sdp: await encode(peer.localDescription) });
-          note('Ответ отправлен, соединяю...');
-          armConnectTimeout();
+          await acceptOffer(peer);
         }
       } else if (role === 'host' && msg.t === 'answer' && pc && pc.signalingState === 'have-local-offer') {
         try {
@@ -2121,7 +2123,10 @@
       seenMsgIds.clear();
       pendingCandidates = [];
       role = '';
+      $('createRoomBtn').disabled = false;
       $('guestAcceptBtn').disabled = false;
+      $('guestAcceptBtn').textContent = 'Принять';
+      $('guestAcceptBtn').onclick = guestJoin;
       localBar.style.width = '0%';
       remoteBar.style.width = '0%';
       chatLog.innerHTML = '';
@@ -2191,6 +2196,10 @@
     $('loadUrlBtn').onclick = () => {
       const url = movieUrlIn.value.trim();
       if (!url) return;
+      if (!/^https?:\/\//i.test(url)) {
+        note('Ссылка должна начинаться с https:// или http://');
+        return;
+      }
       const isDirectVideo = /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url);
       if (!isDirectVideo) {
         note('Это страница сайта, а не .mp4. Открой её в соседней вкладке и нажми «Экран / вкладка» (включи «Звук вкладки»).');
