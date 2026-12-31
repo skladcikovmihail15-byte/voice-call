@@ -314,9 +314,50 @@
     }
 
     .dock-btn.muted-on {
-      background: var(--pink-faint);
-      box-shadow: inset 0 0 0 1px var(--pink-low);
+      background: rgba(245, 184, 207, 0.13);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: inset 0 0 0 1px rgba(245, 184, 207, 0.34), 0 0 18px rgba(245, 184, 207, 0.12);
       color: var(--pink);
+    }
+
+    .dock-btn.pulse-fx::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 184, 207, 0.55);
+      pointer-events: none;
+      animation: muteRing 0.55s var(--ease) both;
+    }
+
+    @keyframes muteRing {
+      from { opacity: 0.75; transform: scale(1); }
+      to { opacity: 0; transform: scale(1.22, 1.38); }
+    }
+
+    .mic-ico {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      overflow: visible;
+      transition: opacity 0.38s var(--ease), transform 0.38s var(--ease);
+    }
+    .mic-ico .mic-body {
+      transition: opacity 0.38s var(--ease);
+    }
+    .mic-ico .mic-slash {
+      stroke-dasharray: 28;
+      stroke-dashoffset: 28;
+      transition: stroke-dashoffset 0.44s var(--ease), opacity 0.32s var(--ease);
+      opacity: 0;
+    }
+    .dock-btn.muted-on .mic-ico .mic-body {
+      opacity: 0.45;
+    }
+    .dock-btn.muted-on .mic-ico .mic-slash {
+      stroke-dashoffset: 0;
+      opacity: 1;
     }
 
     .dock-btn.end {
@@ -1095,7 +1136,17 @@
       <footer class="dock-wrap">
         <div class="note" id="msg"></div>
         <div class="dock hidden" id="callDock">
-          <button class="dock-btn" id="muteBtn">Микр. (M)</button>
+          <button class="dock-btn" id="muteBtn">
+            <svg class="mic-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <g class="mic-body">
+                <rect x="9" y="3" width="6" height="11" rx="3"/>
+                <path d="M5 10v1a7 7 0 0 0 14 0v-1"/>
+                <line x1="12" y1="18" x2="12" y2="21"/>
+              </g>
+              <line class="mic-slash" x1="4" y1="4" x2="20" y2="20"/>
+            </svg>
+            <span id="muteLabel">Микр. (M)</span>
+          </button>
           <div class="dock-sep"></div>
           <div class="vol-inline">
             <span id="volVal">100%</span>
@@ -1245,6 +1296,7 @@
     const spkSelect = $('spkSelect');
     const spkBox = $('spkBox');
     const muteBtn = $('muteBtn');
+    const muteLabel = $('muteLabel');
     const chatDrawer = $('chatDrawer');
     const chatToggleBtn = $('chatToggleBtn');
     const unreadDot = $('unreadDot');
@@ -2262,11 +2314,16 @@
       sendCtl({ m: localMuted, n: nameInput.value.trim().slice(0, 16) });
     }
 
-    function applyMute() {
+    function applyMute(animate = false) {
       if (rawMicStream) rawMicStream.getAudioTracks().forEach((t) => (t.enabled = !localMuted));
       if (sendStream) sendStream.getAudioTracks().forEach((t) => (t.enabled = !localMuted));
-      muteBtn.textContent = localMuted ? 'Микр. выкл (M)' : 'Микр. (M)';
+      muteLabel.textContent = localMuted ? 'Выкл (M)' : 'Микр. (M)';
       muteBtn.classList.toggle('muted-on', localMuted);
+      if (animate) {
+        muteBtn.classList.remove('pulse-fx');
+        void muteBtn.offsetWidth;
+        muteBtn.classList.add('pulse-fx');
+      }
       localMicSub.textContent = localMuted ? 'микр. выкл' : 'на связи';
       localOrb.classList.toggle('is-muted', localMuted);
       sendMuteState();
@@ -2328,7 +2385,7 @@
       if (ev.source !== window || !ev.data || ev.data.source !== 'vcall-ext') return;
       if (ev.data.type === 'toggle-mute' && !views.call.classList.contains('hidden')) {
         localMuted = !localMuted;
-        applyMute();
+        applyMute(true);
         playTone(localMuted ? [380] : [540], 0.08, 0.18);
       } else if (ev.data.type === 'ext-sync') {
         sendCtl({ t: 'ext-sync', payload: ev.data.payload });
@@ -2773,8 +2830,8 @@
       txSrcNode = txHighpass = txGate = txAnalyser = txDest = null;
       localMuted = false;
       remoteMuted = false;
-      muteBtn.textContent = 'Микр. (M)';
-      muteBtn.classList.remove('muted-on');
+      muteLabel.textContent = 'Микр. (M)';
+      muteBtn.classList.remove('muted-on', 'pulse-fx');
       localOrb.classList.remove('is-muted');
       remoteOrb.classList.remove('is-muted');
       localMicSub.textContent = 'на связи';
@@ -2839,8 +2896,8 @@
     $('manualCancel1').onclick = reset;
     $('manualCancel2').onclick = reset;
 
-    muteBtn.onclick = () => { localMuted = !localMuted; applyMute(); };
-    $('localCore').onclick = () => { localMuted = !localMuted; applyMute(); };
+    muteBtn.onclick = () => { localMuted = !localMuted; applyMute(true); };
+    $('localCore').onclick = () => { localMuted = !localMuted; applyMute(true); };
     nameInput.oninput = () => {
       localNameEl.textContent = nameInput.value.trim().slice(0, 16) || 'Вы';
       savePrefs();
@@ -3330,7 +3387,7 @@
       if (views.call.classList.contains('hidden')) return;
       e.preventDefault();
       localMuted = !localMuted;
-      applyMute();
+      applyMute(true);
     });
 
     if (location.hash.startsWith('#r=')) {
