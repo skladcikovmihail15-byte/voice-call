@@ -347,10 +347,10 @@
 
         <label class="toggle-row">
           <span>Гасить шум собеседника<span class="ai-tag hidden" id="rxAiTag">AI</span></span>
-          <input type="checkbox" id="rxNoiseToggle" checked />
+          <input type="checkbox" id="rxNoiseToggle" />
         </label>
 
-        <div class="slider-line" id="rxThreshBox">
+        <div class="slider-line hidden" id="rxThreshBox">
           <div class="slider-head"><span>Порог тишины</span><strong id="rxThreshVal">14</strong></div>
           <input type="range" id="rxThreshRange" min="0" max="60" step="2" value="14" />
         </div>
@@ -494,6 +494,40 @@
     let manualOfferUrl = '';
     let manualAnswerCode = '';
     let myClientId = 'vc-' + Math.random().toString(36).slice(2, 10);
+    let savedMicId = '';
+    let savedSpkId = '';
+
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem('vcall_prefs') || '{}');
+        if (typeof p.vol === 'number' && p.vol >= 0 && p.vol <= 2) {
+          volRange.value = String(p.vol);
+          volVal.textContent = Math.round(p.vol * 100) + '%';
+        }
+        if (typeof p.rxNoise === 'boolean') rxNoiseToggle.checked = p.rxNoise;
+        if (typeof p.rxThresh === 'number') {
+          rxThreshRange.value = String(p.rxThresh);
+          rxThreshVal.textContent = String(p.rxThresh);
+        }
+        if (typeof p.txNoise === 'boolean') txNoiseToggle.checked = p.txNoise;
+        if (typeof p.mic === 'string') savedMicId = p.mic;
+        if (typeof p.spk === 'string') savedSpkId = p.spk;
+        rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked || rnnoiseReady);
+      } catch {}
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem('vcall_prefs', JSON.stringify({
+          vol: Number(volRange.value),
+          rxNoise: rxNoiseToggle.checked,
+          rxThresh: Number(rxThreshRange.value),
+          txNoise: txNoiseToggle.checked,
+          mic: micSelect.value || savedMicId,
+          spk: spkSelect.value || savedSpkId,
+        }));
+      } catch {}
+    }
 
     function show(name) {
       Object.entries(views).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
@@ -942,7 +976,8 @@
           o.textContent = m.label || `Микрофон ${i + 1}`;
           micSelect.appendChild(o);
         });
-        if (curMic && [...micSelect.options].some((o) => o.value === curMic)) micSelect.value = curMic;
+        const wantMic = curMic || savedMicId;
+        if (wantMic && [...micSelect.options].some((o) => o.value === wantMic)) micSelect.value = wantMic;
 
         const canSetSink = audioCtx && typeof audioCtx.setSinkId === 'function';
         spkBox.classList.toggle('hidden', !canSetSink || !spks.length);
@@ -954,7 +989,11 @@
             o.textContent = s.label || `Динамики ${i + 1}`;
             spkSelect.appendChild(o);
           });
-          if (curSpk && [...spkSelect.options].some((o) => o.value === curSpk)) spkSelect.value = curSpk;
+          const wantSpk = curSpk || savedSpkId;
+          if (wantSpk && [...spkSelect.options].some((o) => o.value === wantSpk)) {
+            spkSelect.value = wantSpk;
+            audioCtx.setSinkId(wantSpk).catch(() => {});
+          }
         }
       } catch {}
     }
@@ -992,9 +1031,10 @@
       const ctx = ensureAudioCtx();
       const hasAi = await ensureRnnoise();
 
+      const wantMic = micSelect.value || savedMicId;
       rawMicStream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          deviceId: micSelect.value ? { ideal: micSelect.value } : undefined,
+          deviceId: wantMic ? { ideal: wantMic } : undefined,
           echoCancellation: true,
           noiseSuppression: !hasAi,
           autoGainControl: true,
@@ -1615,14 +1655,17 @@
       const v = Number(volRange.value);
       volVal.textContent = Math.round(v * 100) + '%';
       if (rxGain && audioCtx) rxGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
+      savePrefs();
     };
 
-    rxNoiseToggle.onchange = () => wireRxGraph();
-    rxThreshRange.oninput = () => { rxThreshVal.textContent = rxThreshRange.value; };
-    txNoiseToggle.onchange = () => wireTxGraph();
+    rxNoiseToggle.onchange = () => { wireRxGraph(); savePrefs(); };
+    rxThreshRange.oninput = () => { rxThreshVal.textContent = rxThreshRange.value; savePrefs(); };
+    txNoiseToggle.onchange = () => { wireTxGraph(); savePrefs(); };
 
-    micSelect.onchange = () => switchMic(micSelect.value);
+    micSelect.onchange = () => { savedMicId = micSelect.value; savePrefs(); switchMic(micSelect.value); };
     spkSelect.onchange = async () => {
+      savedSpkId = spkSelect.value;
+      savePrefs();
       if (audioCtx && typeof audioCtx.setSinkId === 'function') {
         try {
           await audioCtx.setSinkId(spkSelect.value);
@@ -1632,6 +1675,8 @@
         }
       }
     };
+
+    loadPrefs();
 
     // Reconnect MQTT + ICE on network/VPN changes
     window.addEventListener('online', () => {
