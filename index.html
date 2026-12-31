@@ -179,20 +179,30 @@
 
     .orb-stage {
       position: relative;
-      width: 164px;
-      height: 164px;
+      width: 204px;
+      height: 204px;
       display: flex;
       align-items: center;
       justify-content: center;
+      animation: idleBreathe 4.8s ease-in-out infinite;
+    }
+
+    #remoteOrb .orb-stage {
+      animation-delay: -2.4s;
+    }
+
+    @keyframes idleBreathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.026); }
     }
 
     /* Ultra-smooth multi-layered aura with separate core (--lvl) and trailing halo (--trail) */
     .orb-aura-outer {
       position: absolute;
-      inset: -10px;
+      inset: -12px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(245, 184, 207, 0.24) 0%, rgba(245, 184, 207, 0.07) 48%, transparent 72%);
-      transform: scale(calc(0.84 + var(--trail) * 0.72));
+      transform: scale(calc(0.84 + var(--trail) * 0.7));
       opacity: calc(0.14 + var(--trail) * 0.86);
       will-change: transform, opacity;
       pointer-events: none;
@@ -200,10 +210,10 @@
 
     .orb-aura-ring {
       position: absolute;
-      inset: 14px;
+      inset: 16px;
       border-radius: 50%;
       border: 1px solid rgba(245, 184, 207, 0.36);
-      transform: scale(calc(0.94 + var(--trail) * 0.42));
+      transform: scale(calc(0.94 + var(--trail) * 0.4));
       opacity: calc(0.08 + var(--trail) * 0.7);
       will-change: transform, opacity;
       pointer-events: none;
@@ -211,10 +221,10 @@
 
     .orb-aura-ring-2 {
       position: absolute;
-      inset: 22px;
+      inset: 26px;
       border-radius: 50%;
       border: 1px solid rgba(245, 184, 207, 0.5);
-      transform: scale(calc(0.96 + var(--lvl) * 0.26));
+      transform: scale(calc(0.96 + var(--lvl) * 0.24));
       opacity: calc(0.1 + var(--lvl) * 0.65);
       will-change: transform, opacity;
       pointer-events: none;
@@ -222,36 +232,45 @@
 
     .orb-core {
       position: relative;
-      width: 104px;
-      height: 104px;
+      width: 128px;
+      height: 128px;
       border-radius: 50%;
+      padding: 0 12px;
       background: radial-gradient(circle at 35% 30%, #241b22 0%, #0d0b0f 75%);
       box-shadow:
-        inset 0 0 0 1px rgba(245, 184, 207, calc(0.2 + var(--lvl) * 0.55)),
-        0 0 calc(18px + var(--trail) * 38px) rgba(245, 184, 207, calc(0.05 + var(--trail) * 0.28));
+        inset 0 0 0 1px rgba(245, 184, 207, calc(0.22 + var(--lvl) * 0.55)),
+        0 0 calc(20px + var(--trail) * 40px) rgba(245, 184, 207, calc(0.06 + var(--trail) * 0.28));
       display: flex;
       align-items: center;
       justify-content: center;
       transform: scale(calc(1 + var(--lvl) * 0.055));
       will-change: transform;
       transition: opacity 0.45s var(--ease);
+      user-select: none;
     }
 
-    .orb-center-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--pink);
-      opacity: calc(0.28 + var(--lvl) * 0.72);
-      transform: scale(calc(0.85 + var(--lvl) * 0.55));
-      box-shadow: 0 0 calc(8px + var(--lvl) * 16px) rgba(245, 184, 207, 0.65);
-      will-change: transform, opacity;
+    #localOrb .orb-core {
+      cursor: pointer;
+    }
+    #localOrb .orb-core:active {
+      transform: scale(0.96);
+    }
+
+    .orb-label {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--pink-bright);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       transition: opacity 0.35s var(--ease);
     }
 
     .orb-slash {
       position: absolute;
-      width: 40px;
+      width: 48px;
       height: 1.5px;
       background: var(--pink);
       border-radius: 2px;
@@ -272,8 +291,8 @@
       transition: opacity 0.4s var(--ease);
     }
 
-    .orb-unit.is-muted .orb-center-dot {
-      opacity: 0.18 !important;
+    .orb-unit.is-muted .orb-label {
+      opacity: 0.32;
     }
 
     .orb-unit.is-muted .orb-slash {
@@ -281,20 +300,12 @@
       opacity: 0.85;
     }
 
-    .orb-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--pink-bright);
-      letter-spacing: 0.01em;
-    }
-
     .orb-state {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--pink-mid);
       letter-spacing: 0.02em;
-      margin-top: -12px;
-      min-height: 15px;
+      min-height: 16px;
       transition: color 0.3s var(--ease), opacity 0.3s var(--ease);
     }
 
@@ -854,12 +865,11 @@
                 <div class="orb-aura-outer"></div>
                 <div class="orb-aura-ring"></div>
                 <div class="orb-aura-ring-2"></div>
-                <div class="orb-core">
-                  <span class="orb-center-dot"></span>
+                <div class="orb-core" id="localCore" title="Нажми для выключения микрофона">
+                  <span class="orb-label" id="localNameEl">Вы</span>
                   <span class="orb-slash"></span>
                 </div>
               </div>
-              <div class="orb-name">Вы</div>
               <div class="orb-state" id="localMicSub">на связи</div>
             </div>
 
@@ -869,11 +879,10 @@
                 <div class="orb-aura-ring"></div>
                 <div class="orb-aura-ring-2"></div>
                 <div class="orb-core">
-                  <span class="orb-center-dot"></span>
+                  <span class="orb-label" id="remoteNameEl">Собеседник</span>
                   <span class="orb-slash"></span>
                 </div>
               </div>
-              <div class="orb-name">Собеседник</div>
               <div class="orb-state" id="remoteMicSub">на связи</div>
             </div>
           </div>
@@ -922,6 +931,11 @@
     <div class="sheet-title">
       <span>Настройки звука</span>
       <button class="btn-link" id="settingsCloseBtn" style="padding:0;">Закрыть</button>
+    </div>
+
+    <div>
+      <div class="field-label"><span>Твоё имя</span></div>
+      <input type="text" id="nameInput" maxlength="16" placeholder="Вы" autocomplete="off" />
     </div>
 
     <div>
@@ -987,6 +1001,9 @@
     const remoteAudio = $('remoteAudio');
     const localOrb = $('localOrb');
     const remoteOrb = $('remoteOrb');
+    const localNameEl = $('localNameEl');
+    const remoteNameEl = $('remoteNameEl');
+    const nameInput = $('nameInput');
     const localMicSub = $('localMicSub');
     const remoteMicSub = $('remoteMicSub');
     const callDock = $('callDock');
@@ -1107,6 +1124,10 @@
         if (typeof p.txNoise === 'boolean') txNoiseToggle.checked = p.txNoise;
         if (typeof p.mic === 'string') savedMicId = p.mic;
         if (typeof p.spk === 'string') savedSpkId = p.spk;
+        if (typeof p.name === 'string') {
+          nameInput.value = p.name.slice(0, 16);
+          localNameEl.textContent = nameInput.value.trim() || 'Вы';
+        }
         rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked || rnnoiseReady);
       } catch {}
     }
@@ -1120,6 +1141,7 @@
           txNoise: txNoiseToggle.checked,
           mic: micSelect.value || savedMicId,
           spk: spkSelect.value || savedSpkId,
+          name: nameInput.value.trim().slice(0, 16),
         }));
       } catch {}
     }
@@ -1801,7 +1823,7 @@
     }
 
     function sendMuteState() {
-      sendCtl({ m: localMuted });
+      sendCtl({ m: localMuted, n: nameInput.value.trim().slice(0, 16) });
     }
 
     function applyMute() {
@@ -1844,15 +1866,20 @@
           const data = JSON.parse(ev.data);
           if (data.t === 'bye') {
             handlePeerBye();
-          } else if (typeof data.m === 'boolean' && data.m !== remoteMuted) {
-            remoteMuted = data.m;
-            updateRemoteMicUI();
-            playTone(remoteMuted ? [420] : [560], 0.1, 0.22);
-          } else if (data.t === 'chat' && typeof data.text === 'string') {
-            appendChat(data.text, false);
-            playTone([620], 0.08, 0.16);
-          } else if (data.t === 'ext-sync') {
-            window.postMessage({ source: 'vcall-page', type: 'ext-sync', payload: data.payload }, '*');
+          } else {
+            if (typeof data.n === 'string') {
+              remoteNameEl.textContent = data.n.trim().slice(0, 16) || 'Собеседник';
+            }
+            if (typeof data.m === 'boolean' && data.m !== remoteMuted) {
+              remoteMuted = data.m;
+              updateRemoteMicUI();
+              playTone(remoteMuted ? [420] : [560], 0.1, 0.22);
+            } else if (data.t === 'chat' && typeof data.text === 'string') {
+              appendChat(data.text, false);
+              playTone([620], 0.08, 0.16);
+            } else if (data.t === 'ext-sync') {
+              window.postMessage({ source: 'vcall-page', type: 'ext-sync', payload: data.payload }, '*');
+            }
           }
         } catch {}
       };
@@ -2296,6 +2323,7 @@
       remoteOrb.classList.remove('is-muted');
       localMicSub.textContent = 'на связи';
       remoteMicSub.textContent = 'на связи';
+      remoteNameEl.textContent = 'Собеседник';
       wasConnected = false;
       peerHungUp = false;
       lastOfferAt = 0;
@@ -2349,6 +2377,12 @@
     $('manualCancel2').onclick = reset;
 
     muteBtn.onclick = () => { localMuted = !localMuted; applyMute(); };
+    $('localCore').onclick = () => { localMuted = !localMuted; applyMute(); };
+    nameInput.oninput = () => {
+      localNameEl.textContent = nameInput.value.trim().slice(0, 16) || 'Вы';
+      savePrefs();
+      sendMuteState();
+    };
     $('hangupBtn').onclick = reset;
 
     // Chat drawer toggle
