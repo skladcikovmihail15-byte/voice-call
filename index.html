@@ -2924,18 +2924,18 @@
         ctx.fill();
       };
 
-      // Proportionally balanced, smooth classic heart centered at (0, 0)
+      // Soft, rounded pillowy heart centered at (0, 0) — zero sharp corners
       const drawHeartPath = (size) => {
-        const s = size / 21;
+        const s = size / 22;
         ctx.scale(s, s);
         ctx.beginPath();
-        ctx.moveTo(0, 8.8);
-        ctx.bezierCurveTo(-0.7, 8.1, -10.5, 1.5, -10.5, -4.3);
-        ctx.bezierCurveTo(-10.5, -8.3, -7.4, -10.9, -3.9, -10.9);
-        ctx.bezierCurveTo(-1.8, -10.9, -0.5, -9.5, 0, -8.0);
-        ctx.bezierCurveTo(0.5, -9.5, 1.8, -10.9, 3.9, -10.9);
-        ctx.bezierCurveTo(7.4, -10.9, 10.5, -8.3, 10.5, -4.3);
-        ctx.bezierCurveTo(10.5, 1.5, 0.7, 8.1, 0, 8.8);
+        ctx.moveTo(0, 8.2);
+        ctx.bezierCurveTo(-2.6, 7.6, -10.6, 1.8, -10.6, -4.0);
+        ctx.bezierCurveTo(-10.6, -8.5, -7.2, -10.8, -3.8, -10.8);
+        ctx.bezierCurveTo(-1.6, -10.8, -0.4, -9.3, 0, -7.6);
+        ctx.bezierCurveTo(0.4, -9.3, 1.6, -10.8, 3.8, -10.8);
+        ctx.bezierCurveTo(7.2, -10.8, 10.6, -8.5, 10.6, -4.0);
+        ctx.bezierCurveTo(10.6, 1.8, 2.6, 7.6, 0, 8.2);
         ctx.closePath();
       };
 
@@ -2943,9 +2943,9 @@
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(rot);
-        ctx.filter = 'blur(3px)';
+        ctx.filter = 'blur(5px)';
         drawHeartPath(size);
-        ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.5).toFixed(3)})`;
+        ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.42).toFixed(3)})`;
         ctx.fill();
         ctx.restore();
       };
@@ -2956,84 +2956,96 @@
         hh.age++;
         if (hh.age < hh.delay) return;
         const elapsed = hh.age - hh.delay;
-        const t = elapsed / hh.dur; // ~7.5s total
+        const t = elapsed / hh.dur; // ~9.5s silky cycle
         if (t >= 1) { heroHeart = null; return; }
 
-        // Smooth cinema-paced rise (0..0.24), float & beat (0.24..0.78), gentle dissolve (0.78..1)
-        const inP = Math.min(1, t / 0.24);
-        const rise = 1 - Math.pow(1 - inP, 4);
-        const fadeIn = Math.pow(Math.min(1, t / 0.2), 1.6);
-        const fadeOut = t > 0.78 ? Math.pow(Math.max(0, (1 - t) / 0.22), 1.6) : 1;
+        // Ultra-smooth S-curve fade in (0..0.28), slow float + heartbeat (0.28..0.74), velvet fade out (0.74..1)
+        const easeIn = Math.min(1, t / 0.28);
+        const rise = 1 - Math.pow(1 - easeIn, 3);
+        const fadeIn = easeIn * easeIn * (3 - 2 * easeIn);
+        const fadeOutRaw = t > 0.72 ? Math.max(0, (1 - t) / 0.28) : 1;
+        const fadeOut = fadeOutRaw * fadeOutRaw * (3 - 2 * fadeOutRaw);
         const alpha = fadeIn * fadeOut;
 
-        // Slow, natural cardiac lub-dub cycle (1.35s per beat)
+        // Ultra-soft organic lub-dub rhythm (1.65s per cycle, sin^2 easing so zero jerk)
         const sec = elapsed / 60;
-        const cycle = sec % 1.35;
+        const cycle = sec % 1.65;
         let pulse = 0;
-        if (cycle < 0.22) {
-          const u = cycle / 0.22;
-          pulse = Math.pow(Math.sin(u * Math.PI), 1.4) * 0.14; // soft "тук"
-        } else if (cycle > 0.30 && cycle < 0.48) {
-          const u = (cycle - 0.30) / 0.18;
-          pulse = Math.pow(Math.sin(u * Math.PI), 1.4) * 0.09; // gentle second "тук"
+        if (cycle < 0.34) {
+          const u = cycle / 0.34;
+          pulse = Math.pow(Math.sin(u * Math.PI), 2) * 0.11;
+        } else if (cycle > 0.42 && cycle < 0.70) {
+          const u = (cycle - 0.42) / 0.28;
+          pulse = Math.pow(Math.sin(u * Math.PI), 2) * 0.07;
         }
 
-        // Spawn a silky echo silhouette on each primary beat
-        const beatIdx = Math.floor(sec / 1.35);
-        if (inP > 0.7 && t < 0.76 && beatIdx !== hh.lastBeat && cycle < 0.1) {
+        // Silky blurred heart-echo on each soft beat
+        const beatIdx = Math.floor(sec / 1.65);
+        if (easeIn > 0.65 && t < 0.72 && beatIdx !== hh.lastBeat && cycle < 0.12) {
           hh.lastBeat = beatIdx;
           hh.echoes.push({ p: 0 });
         }
 
-        const driftOut = t > 0.78 ? Math.pow((t - 0.78) / 0.22, 2) * 26 : 0;
-        const hoverY = Math.sin(sec * 1.4) * 3.5;
+        const driftOut = t > 0.72 ? Math.pow((t - 0.72) / 0.28, 2) * 24 : 0;
+        const hoverY = Math.sin(sec * 1.1) * 3;
         const x = hh.x;
-        const y = hh.startY - rise * 92 + hoverY - driftOut;
-        const baseScale = 0.28 + rise * 0.72;
+        const y = hh.startY - rise * 74 + hoverY - driftOut;
+        const baseScale = 0.42 + rise * 0.58;
         const scale = baseScale * (1 + pulse);
 
         ctx.save();
         ctx.translate(x, y);
 
-        // 1. Wide velvety pastel-pink aura breathing with the heartbeat
-        const glowR = 72 * scale * (1 + pulse * 1.5);
-        const g = ctx.createRadialGradient(0, -2, 6, 0, -2, glowR);
-        g.addColorStop(0, `rgba(245, 184, 207, ${(alpha * (0.34 + pulse * 1.1)).toFixed(3)})`);
-        g.addColorStop(0.5, `rgba(245, 184, 207, ${(alpha * 0.1).toFixed(3)})`);
+        // 1. Wide silk pastel aura
+        const glowR = 80 * scale * (1 + pulse * 1.3);
+        const g = ctx.createRadialGradient(0, 0, 4, 0, 0, glowR);
+        g.addColorStop(0, `rgba(245, 184, 207, ${(alpha * (0.3 + pulse * 0.9)).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(245, 184, 207, ${(alpha * 0.08).toFixed(3)})`);
         g.addColorStop(1, 'rgba(245, 184, 207, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(0, -2, glowR, 0, Math.PI * 2);
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
         ctx.fill();
 
-        // 2. Expanding heart-shaped pulse echoes on each "тук"
+        // 2. Soft blurred heart-shaped waves on each beat
         for (let i = hh.echoes.length - 1; i >= 0; i--) {
           const ec = hh.echoes[i];
-          ec.p += 0.012;
+          ec.p += 0.0085;
           if (ec.p >= 1) { hh.echoes.splice(i, 1); continue; }
           const ease = 1 - Math.pow(1 - ec.p, 3);
-          const ea = Math.sin(ec.p * Math.PI) * (1 - ec.p) * 0.42 * alpha;
+          const ea = Math.sin(ec.p * Math.PI) * (1 - ec.p) * 0.34 * alpha;
           ctx.save();
-          drawHeartPath(52 * baseScale * (1.02 + ease * 0.72));
+          ctx.filter = 'blur(3.5px)';
+          drawHeartPath(48 * baseScale * (1.02 + ease * 0.68));
           ctx.strokeStyle = `rgba(245, 184, 207, ${ea.toFixed(3)})`;
-          ctx.lineWidth = 0.9;
+          ctx.lineWidth = 1.6;
           ctx.stroke();
           ctx.restore();
         }
 
-        // 3. Sculpted luminous pastel-pink heart
+        // 3. Three-layer silk heart (zero hard vector edge)
+        // Outer velvet halo
         ctx.save();
+        ctx.filter = 'blur(8px)';
         drawHeartPath(52 * scale);
-        const fill = ctx.createRadialGradient(-3.5, -5.5, 1.2, 0, 0, 14);
-        fill.addColorStop(0, `rgba(255, 240, 246, ${(alpha * 0.98).toFixed(3)})`);
-        fill.addColorStop(0.45, `rgba(245, 184, 207, ${(alpha * 0.94).toFixed(3)})`);
-        fill.addColorStop(1, `rgba(195, 120, 152, ${(alpha * 0.88).toFixed(3)})`);
-        ctx.fillStyle = fill;
+        ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.42).toFixed(3)})`;
         ctx.fill();
+        ctx.restore();
 
-        ctx.strokeStyle = `rgba(255, 240, 246, ${(alpha * 0.45).toFixed(3)})`;
-        ctx.lineWidth = 0.55;
-        ctx.stroke();
+        // Mid soft body
+        ctx.save();
+        ctx.filter = 'blur(2.2px)';
+        drawHeartPath(46 * scale);
+        ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.72).toFixed(3)})`;
+        ctx.fill();
+        ctx.restore();
+
+        // Warm luminous silk core
+        ctx.save();
+        ctx.filter = 'blur(1px)';
+        drawHeartPath(36 * scale);
+        ctx.fillStyle = `rgba(252, 232, 240, ${(alpha * 0.58).toFixed(3)})`;
+        ctx.fill();
         ctx.restore();
 
         ctx.restore();
@@ -3042,34 +3054,34 @@
       easterNote.onclick = () => {
         const rect = easterNote.getBoundingClientRect();
         const originX = rect.left + rect.width * 0.5;
-        const originY = rect.top;
+        const originY = rect.top - 2;
 
-        // 1. Slow, graceful salute of soft bokeh hearts
-        for (let i = 0; i < 12; i++) {
-          const angle = -Math.PI * 0.82 + (i / 11) * Math.PI * 0.64 + (Math.random() - 0.5) * 0.14;
-          const speed = 1.15 + Math.random() * 1.25;
+        // 1. Slow, silky drift of soft bokeh hearts from center of the phrase
+        for (let i = 0; i < 9; i++) {
+          const angle = -Math.PI * 0.78 + (i / 8) * Math.PI * 0.56 + (Math.random() - 0.5) * 0.14;
+          const speed = 0.65 + Math.random() * 0.75;
           hearts.push({
-            delay: Math.floor(Math.random() * 10),
-            x: originX + (Math.random() - 0.5) * 26,
+            delay: i * 4,
+            x: originX + (Math.random() - 0.5) * 20,
             y: originY,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
-            drag: 0.984,
-            size: 16 + Math.random() * 15,
-            rot: (Math.random() - 0.5) * 0.4,
-            vrot: (Math.random() - 0.5) * 0.01,
+            drag: 0.99,
+            size: 16 + Math.random() * 14,
+            rot: (Math.random() - 0.5) * 0.3,
+            vrot: (Math.random() - 0.5) * 0.006,
             life: 0,
-            maxLife: 160 + Math.random() * 55,
+            maxLife: 210 + Math.random() * 60,
           });
         }
 
-        // 2. Then a sculpted hero heart slowly rises and beats with glowing heart-shaped echoes
+        // 2. Centered right above the middle of the phrase: velvet silk hero heart
         heroHeart = {
-          x: Math.max(100, originX),
-          startY: originY + 6,
-          delay: 42,
+          x: originX,
+          startY: originY,
+          delay: 48,
           age: 0,
-          dur: 450,
+          dur: 560,
           lastBeat: -1,
           echoes: [],
         };
