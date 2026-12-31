@@ -172,27 +172,28 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
       --lvl: 0;
+      --trail: 0;
     }
 
     .orb-stage {
       position: relative;
-      width: 148px;
-      height: 148px;
+      width: 164px;
+      height: 164px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    /* Smooth multi-layered voice aura driven by smoothed RMS (--lvl: 0..1) */
+    /* Ultra-smooth multi-layered aura with separate core (--lvl) and trailing halo (--trail) */
     .orb-aura-outer {
       position: absolute;
-      inset: 0;
+      inset: -10px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(245, 184, 207, 0.28) 0%, rgba(245, 184, 207, 0.06) 52%, transparent 72%);
-      transform: scale(calc(0.86 + var(--lvl) * 0.62));
-      opacity: calc(0.18 + var(--lvl) * 0.82);
+      background: radial-gradient(circle, rgba(245, 184, 207, 0.24) 0%, rgba(245, 184, 207, 0.07) 48%, transparent 72%);
+      transform: scale(calc(0.84 + var(--trail) * 0.72));
+      opacity: calc(0.14 + var(--trail) * 0.86);
       will-change: transform, opacity;
       pointer-events: none;
     }
@@ -201,62 +202,78 @@
       position: absolute;
       inset: 14px;
       border-radius: 50%;
-      border: 1px solid rgba(245, 184, 207, 0.45);
-      transform: scale(calc(0.95 + var(--lvl) * 0.36));
-      opacity: calc(0.12 + var(--lvl) * 0.78);
+      border: 1px solid rgba(245, 184, 207, 0.36);
+      transform: scale(calc(0.94 + var(--trail) * 0.42));
+      opacity: calc(0.08 + var(--trail) * 0.7);
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .orb-aura-ring-2 {
+      position: absolute;
+      inset: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(245, 184, 207, 0.5);
+      transform: scale(calc(0.96 + var(--lvl) * 0.26));
+      opacity: calc(0.1 + var(--lvl) * 0.65);
       will-change: transform, opacity;
       pointer-events: none;
     }
 
     .orb-core {
       position: relative;
-      width: 108px;
-      height: 108px;
+      width: 104px;
+      height: 104px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #241b22 0%, #0e0c10 75%);
+      background: radial-gradient(circle at 35% 30%, #241b22 0%, #0d0b0f 75%);
       box-shadow:
-        inset 0 0 0 1px rgba(245, 184, 207, calc(0.22 + var(--lvl) * 0.55)),
-        0 0 calc(20px + var(--lvl) * 34px) rgba(245, 184, 207, calc(0.06 + var(--lvl) * 0.26));
+        inset 0 0 0 1px rgba(245, 184, 207, calc(0.2 + var(--lvl) * 0.55)),
+        0 0 calc(18px + var(--trail) * 38px) rgba(245, 184, 207, calc(0.05 + var(--trail) * 0.28));
       display: flex;
       align-items: center;
       justify-content: center;
-      transform: scale(calc(1 + var(--lvl) * 0.065));
+      transform: scale(calc(1 + var(--lvl) * 0.055));
       will-change: transform;
-      transition: opacity 0.4s var(--ease), filter 0.4s var(--ease);
+      transition: opacity 0.45s var(--ease);
     }
 
-    .orb-label-in {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      color: var(--pink-bright);
+    .orb-center-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--pink);
+      opacity: calc(0.28 + var(--lvl) * 0.72);
+      transform: scale(calc(0.85 + var(--lvl) * 0.55));
+      box-shadow: 0 0 calc(8px + var(--lvl) * 16px) rgba(245, 184, 207, 0.65);
+      will-change: transform, opacity;
       transition: opacity 0.35s var(--ease);
     }
 
     .orb-slash {
       position: absolute;
-      width: 44px;
+      width: 40px;
       height: 1.5px;
       background: var(--pink);
       border-radius: 2px;
       transform: rotate(-38deg) scaleX(0);
       opacity: 0;
-      transition: transform 0.38s var(--ease), opacity 0.3s var(--ease);
+      transition: transform 0.4s var(--ease), opacity 0.3s var(--ease);
     }
 
     .orb-unit.is-muted .orb-core {
-      opacity: 0.45;
-      box-shadow: inset 0 0 0 1px rgba(245, 184, 207, 0.2);
+      opacity: 0.42;
+      box-shadow: inset 0 0 0 1px rgba(245, 184, 207, 0.18);
     }
 
     .orb-unit.is-muted .orb-aura-outer,
-    .orb-unit.is-muted .orb-aura-ring {
+    .orb-unit.is-muted .orb-aura-ring,
+    .orb-unit.is-muted .orb-aura-ring-2 {
       opacity: 0 !important;
-      transition: opacity 0.35s var(--ease);
+      transition: opacity 0.4s var(--ease);
     }
 
-    .orb-unit.is-muted .orb-label-in {
-      opacity: 0.38;
+    .orb-unit.is-muted .orb-center-dot {
+      opacity: 0.18 !important;
     }
 
     .orb-unit.is-muted .orb-slash {
@@ -264,12 +281,20 @@
       opacity: 0.85;
     }
 
+    .orb-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--pink-bright);
+      letter-spacing: 0.01em;
+    }
+
     .orb-state {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 500;
       color: var(--pink-mid);
       letter-spacing: 0.02em;
-      min-height: 16px;
+      margin-top: -12px;
+      min-height: 15px;
       transition: color 0.3s var(--ease), opacity 0.3s var(--ease);
     }
 
@@ -773,8 +798,6 @@
       <section class="center">
         <!-- Home -->
         <div id="homeView" class="view">
-          <h1 class="title">Тихий звонок</h1>
-          <p class="subtitle">прямой голос без лишнего</p>
           <button class="btn-primary" id="createRoomBtn">Создать ссылку</button>
           <button class="btn-link" id="toggleManualBtn">Вход по коду</button>
           <div id="manualBox" class="manual-box hidden">
@@ -830,11 +853,13 @@
               <div class="orb-stage">
                 <div class="orb-aura-outer"></div>
                 <div class="orb-aura-ring"></div>
+                <div class="orb-aura-ring-2"></div>
                 <div class="orb-core">
-                  <span class="orb-label-in">Ты</span>
+                  <span class="orb-center-dot"></span>
                   <span class="orb-slash"></span>
                 </div>
               </div>
+              <div class="orb-name">Вы</div>
               <div class="orb-state" id="localMicSub">на связи</div>
             </div>
 
@@ -842,11 +867,13 @@
               <div class="orb-stage">
                 <div class="orb-aura-outer"></div>
                 <div class="orb-aura-ring"></div>
+                <div class="orb-aura-ring-2"></div>
                 <div class="orb-core">
-                  <span class="orb-label-in">Она</span>
+                  <span class="orb-center-dot"></span>
                   <span class="orb-slash"></span>
                 </div>
               </div>
+              <div class="orb-name">Собеседник</div>
               <div class="orb-state" id="remoteMicSub">на связи</div>
             </div>
           </div>
@@ -1027,6 +1054,8 @@
     let meterRaf = null;
     let smoothL = 0;
     let smoothR = 0;
+    let trailL = 0;
+    let trailR = 0;
     let statsId = null;
     let prevPacketsLost = 0;
     let prevPacketsRecv = 0;
@@ -1706,13 +1735,20 @@
 
         const lTarget = Math.min(1, Math.pow(lRaw / 65, 0.85));
         const rTarget = Math.min(1, Math.pow(rRaw / 65, 0.85));
-        smoothL += (lTarget - smoothL) * (lTarget > smoothL ? 0.22 : 0.09);
-        smoothR += (rTarget - smoothR) * (rTarget > smoothR ? 0.22 : 0.09);
-        if (smoothL < 0.004) smoothL = 0;
-        if (smoothR < 0.004) smoothR = 0;
+        // Two-stage low-pass smoothing: soft core + liquid trailing outer rings
+        smoothL += (lTarget - smoothL) * (lTarget > smoothL ? 0.11 : 0.055);
+        smoothR += (rTarget - smoothR) * (rTarget > smoothR ? 0.11 : 0.055);
+        trailL += (smoothL - trailL) * (smoothL > trailL ? 0.075 : 0.035);
+        trailR += (smoothR - trailR) * (smoothR > trailR ? 0.075 : 0.035);
+        if (smoothL < 0.002) smoothL = 0;
+        if (smoothR < 0.002) smoothR = 0;
+        if (trailL < 0.002) trailL = 0;
+        if (trailR < 0.002) trailR = 0;
 
         localOrb.style.setProperty('--lvl', smoothL.toFixed(3));
+        localOrb.style.setProperty('--trail', trailL.toFixed(3));
         remoteOrb.style.setProperty('--lvl', smoothR.toFixed(3));
+        remoteOrb.style.setProperty('--trail', trailR.toFixed(3));
         meterRaf = requestAnimationFrame(tick);
       };
       meterRaf = requestAnimationFrame(tick);
@@ -1792,9 +1828,10 @@
       if (pc) { try { pc.close(); } catch {} pc = null; }
       teardownRemoteAudio();
       remoteAudio.srcObject = null;
-      smoothR = 0;
+      smoothR = trailR = 0;
       remoteOrb.style.setProperty('--lvl', '0');
-      remoteMicSub.textContent = 'вышла';
+      remoteOrb.style.setProperty('--trail', '0');
+      remoteMicSub.textContent = 'отключился';
       setStatus('Собеседник сбросил звонок', 'err');
       note('Нажми «Сбросить», чтобы вернуться.');
     }
@@ -2245,9 +2282,11 @@
       sendStream = null;
       remoteAudio.srcObject = null;
       if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
-      smoothL = smoothR = 0;
+      smoothL = smoothR = trailL = trailR = 0;
       localOrb.style.setProperty('--lvl', '0');
+      localOrb.style.setProperty('--trail', '0');
       remoteOrb.style.setProperty('--lvl', '0');
+      remoteOrb.style.setProperty('--trail', '0');
       txSrcNode = txHighpass = txGate = txAnalyser = txDest = null;
       localMuted = false;
       remoteMuted = false;
