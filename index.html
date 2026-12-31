@@ -894,41 +894,6 @@
       z-index: 4;
     }
 
-    /* Elegant draped SVG garland along the top edge */
-    .garland {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 54px;
-      pointer-events: none;
-      z-index: 4;
-      transition: opacity 0.7s var(--ease);
-    }
-    .garland.off {
-      opacity: 0;
-    }
-    .garland svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      overflow: visible;
-    }
-    .g-wire {
-      fill: none;
-      stroke: rgba(245, 184, 207, 0.16);
-      stroke-width: 1;
-    }
-    .g-bulb {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: bulbGlow var(--d, 4.4s) ease-in-out var(--dl, 0s) infinite;
-    }
-    @keyframes bulbGlow {
-      0%, 100% { opacity: 0.28; transform: scale(0.88); }
-      50% { opacity: 0.96; transform: scale(1.12); }
-    }
-
     @media (max-width: 760px) {
       .stage { padding: 18px 16px 20px; }
       .orbs { gap: 22px; }
@@ -948,7 +913,6 @@
 </head>
 <body>
   <canvas class="fx-canvas" id="fxCanvas"></canvas>
-  <div class="garland" id="garland"></div>
 
   <div class="shell">
     <main class="stage">
@@ -1125,7 +1089,7 @@
     </div>
 
     <label class="toggle-row">
-      <span>Новогодний режим</span>
+      <span>Снег</span>
       <input type="checkbox" class="switch" id="festiveToggle" checked />
     </label>
 
@@ -1193,7 +1157,6 @@
     const txNoiseToggle = $('txNoiseToggle');
     const festiveToggle = $('festiveToggle');
     const fxCanvas = $('fxCanvas');
-    const garland = $('garland');
     const easterNote = $('easterNote');
     const rxAiTag = $('rxAiTag');
     const txAiTag = $('txAiTag');
@@ -2866,75 +2829,10 @@
     rxNoiseToggle.onchange = () => { wireRxGraph(); savePrefs(); };
     rxThreshRange.oninput = () => { rxThreshVal.textContent = rxThreshRange.value; savePrefs(); };
     txNoiseToggle.onchange = () => { wireTxGraph(); savePrefs(); };
-    festiveToggle.onchange = () => {
-      garland.classList.toggle('off', !festiveToggle.checked);
-      savePrefs();
-    };
+    festiveToggle.onchange = () => savePrefs();
 
-    // --- Festive snowflakes + draped SVG garland + graceful easter-egg hearts ---
+    // --- Snowflakes + graceful easter-egg hearts ---
     (function initFestive() {
-      // Build graceful draped garland with soft teardrop bulbs
-      const ns = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(ns, 'svg');
-      svg.setAttribute('viewBox', '0 0 1200 54');
-      svg.setAttribute('preserveAspectRatio', 'none');
-
-      const defs = document.createElementNS(ns, 'defs');
-      defs.innerHTML =
-        '<radialGradient id="bGlow" cx="50%" cy="50%" r="50%">' +
-          '<stop offset="0%" stop-color="#fce8f0" stop-opacity="0.95"/>' +
-          '<stop offset="35%" stop-color="#f5b8cf" stop-opacity="0.45"/>' +
-          '<stop offset="100%" stop-color="#f5b8cf" stop-opacity="0"/>' +
-        '</radialGradient>';
-      svg.appendChild(defs);
-
-      const spans = 6;
-      const spanW = 1200 / spans;
-      let d = 'M 0 0';
-      const bulbs = [];
-      for (let s = 0; s < spans; s++) {
-        const x0 = s * spanW;
-        const x1 = x0 + spanW;
-        const xm = (x0 + x1) / 2;
-        const sag = 24 + (s % 2) * 5;
-        d += ` Q ${xm} ${sag * 2} ${x1} 0`;
-        // Place 3 bulbs along each quadratic arc
-        [0.24, 0.5, 0.76].forEach((u, bi) => {
-          const bx = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * xm + u * u * x1;
-          const by = 2 * (1 - u) * u * (sag * 2);
-          bulbs.push({ x: bx, y: by, idx: s * 3 + bi });
-        });
-      }
-      const wire = document.createElementNS(ns, 'path');
-      wire.setAttribute('d', d);
-      wire.setAttribute('class', 'g-wire');
-      svg.appendChild(wire);
-
-      bulbs.forEach(({ x, y, idx }) => {
-        const g = document.createElementNS(ns, 'g');
-        g.setAttribute('class', 'g-bulb');
-        g.style.setProperty('--d', (3.8 + (idx * 0.41) % 2.6).toFixed(2) + 's');
-        g.style.setProperty('--dl', (-((idx * 0.87) % 4.5)).toFixed(2) + 's');
-
-        const halo = document.createElementNS(ns, 'circle');
-        halo.setAttribute('cx', x.toFixed(1));
-        halo.setAttribute('cy', (y + 5).toFixed(1));
-        halo.setAttribute('r', '13');
-        halo.setAttribute('fill', 'url(#bGlow)');
-
-        const drop = document.createElementNS(ns, 'ellipse');
-        drop.setAttribute('cx', x.toFixed(1));
-        drop.setAttribute('cy', (y + 5).toFixed(1));
-        drop.setAttribute('rx', '2.1');
-        drop.setAttribute('ry', '3.3');
-        drop.setAttribute('fill', '#fce8f0');
-
-        g.appendChild(halo);
-        g.appendChild(drop);
-        svg.appendChild(g);
-      });
-      garland.appendChild(svg);
-
       const ctx = fxCanvas.getContext('2d');
       let W = 0, H = 0, dpr = 1;
       const resize = () => {
@@ -3109,7 +3007,6 @@
     };
 
     loadPrefs();
-    garland.classList.toggle('off', !festiveToggle.checked);
 
     window.addEventListener('beforeunload', (e) => {
       if (wasConnected && !peerHungUp) {
