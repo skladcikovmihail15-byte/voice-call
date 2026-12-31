@@ -482,7 +482,10 @@
     let role = '';
     let joinRetryId = null;
     let iceRestartTimer = null;
-    let offered = false;
+    let connectTimeout = null;
+    let lastOfferAt = 0;
+    let iceRestartAttempts = 0;
+    let seenMsgIds = new Set();
     let manualOfferUrl = '';
     let manualAnswerCode = '';
     let myClientId = 'vc-' + Math.random().toString(36).slice(2, 10);
@@ -639,7 +642,7 @@
       rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked || rnnoiseReady);
     }
 
-    // --- Minimal MQTT 3.1.1 over WebSocket with auto-resubscribe ---
+    // --- Minimal MQTT 3.1.1 pool over WebSocket (waits for SUBACK, detects dead VPN sockets) ---
     function encStr(str) {
       const b = new TextEncoder().encode(str);
       const out = new Uint8Array(2 + b.length);
@@ -674,55 +677,70 @@
 
     function openMqtt(topic, onMessage) {
       return new Promise((resolve, reject) => {
-        let idx = 0;
-        let settled = false;
         let closedByUser = false;
-        let ws = null;
-        let pingId = null;
-        let reconnectTimer = null;
+        let settled = false;
+        let failCount = 0;
+        const slots = MQTT_BROKERS.map((url, i) => ({
+          url,
+          cid: myClientId + '-' + i,
+          ws: null,
+          ready: false,
+          pingId: null,
+          pongTimer: null,
+          reconnectTimer: null,
+        }));
 
-        const send = (bytes) => {
-          if (ws && ws.readyState === WebSocket.OPEN) ws.send(bytes);
+        const checkAllFailed = () => {
+          if (!settled && failCount >= slots.length) {
+            settled = true;
+            reject(new Error('Брокеры недоступны. Используй запасной режим кодом.'));
+          }
         };
 
-        const client = {
-          publish(data) {
-            const body = concatBytes([encStr(topic), new TextEncoder().encode(JSON.stringify(data))]);
-            send(mqttPacket(0x30, body));
-          },
-          close() {
-            closedByUser = true;
-            clearInterval(pingId);
-            clearTimeout(reconnectTimer);
-            if (ws && ws.readyState <= 1) ws.close();
-          },
+        const sendRaw = (slot, bytes) => {
+          if (slot.ws && slot.ws.readyState === WebSocket.OPEN) slot.ws.send(bytes);
         };
 
-        const connect = (isReconnect = false) => {
+        const clearSlotTimers = (slot) => {
+          clearInterval(slot.pingId);
+          clearTimeout(slot.pongTimer);
+          clearTimeout(slot.reconnectTimer);
+          slot.pingId = slot.pongTimer = slot.reconnectTimer = null;
+        };
+
+        const connectSlot = (slot, isReconnect = false) => {
           if (closedByUser) return;
-          if (!isReconnect && idx >= MQTT_BROKERS.length) {
-            if (!settled) { settled = true; reject(new Error('Брокеры недоступны. Используй запасной режим кодом.')); }
+          clearSlotTimers(slot);
+          if (slot.ws && slot.ws.readyState <= 1) {
+            try { slot.ws.close(); } catch {}
+          }
+          slot.ready = false;
+
+          let ws;
+          try {
+            ws = new WebSocket(slot.url, 'mqtt');
+          } catch {
+            if (!isReconnect) { failCount++; checkAllFailed(); }
             return;
           }
-          const url = isReconnect ? MQTT_BROKERS[Math.max(0, idx - 1)] : MQTT_BROKERS[idx++];
-          ws = new WebSocket(url, 'mqtt');
+          slot.ws = ws;
           ws.binaryType = 'arraybuffer';
           let buf = new Uint8Array(0);
-          let connected = false;
+          let subDone = false;
 
           const failTimer = setTimeout(() => {
-            if (!connected && !closedByUser) {
-              ws.close();
-              if (!settled) connect(false);
+            if (!subDone && !closedByUser) {
+              try { ws.close(); } catch {}
             }
-          }, 4500);
+          }, 5000);
 
           ws.onopen = () => {
-            const varHdr = concatBytes([encStr('MQTT'), new Uint8Array([0x04, 0x02, 0x00, 0x3c])]);
-            send(mqttPacket(0x10, concatBytes([varHdr, encStr(myClientId)])));
+            const varHdr = concatBytes([encStr('MQTT'), new Uint8Array([0x04, 0x02, 0x00, 0x1e])]);
+            sendRaw(slot, mqttPacket(0x10, concatBytes([varHdr, encStr(slot.cid)])));
           };
 
           ws.onmessage = (ev) => {
+            if (slot.ws !== ws) return;
             buf = concatBytes([buf, new Uint8Array(ev.data)]);
             while (buf.length >= 2) {
               const hdr = buf[0];
@@ -738,44 +756,93 @@
               buf = buf.slice(pos + remLen);
 
               const pType = hdr & 0xf0;
-              if (pType === 0x20) {
+              if (pType === 0x20) { // CONNACK
+                if (body[1] !== 0) { ws.close(); return; }
+                sendRaw(slot, mqttPacket(0x82, concatBytes([new Uint8Array([0x00, 0x01]), encStr(topic), new Uint8Array([0x00])])));
+              } else if (pType === 0x90) { // SUBACK
                 clearTimeout(failTimer);
-                if (body[1] !== 0) { ws.close(); if (!settled) connect(false); return; }
-                connected = true;
-                send(mqttPacket(0x82, concatBytes([new Uint8Array([0x00, 0x01]), encStr(topic), new Uint8Array([0x00])])));
-                clearInterval(pingId);
-                pingId = setInterval(() => send(new Uint8Array([0xc0, 0x00])), 25000);
+                subDone = true;
+                slot.ready = true;
+                clearInterval(slot.pingId);
+                slot.pingId = setInterval(() => {
+                  if (slot.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
+                  sendRaw(slot, new Uint8Array([0xc0, 0x00]));
+                  clearTimeout(slot.pongTimer);
+                  slot.pongTimer = setTimeout(() => {
+                    // Dead socket after VPN/network switch: force reconnect.
+                    if (slot.ws === ws && !closedByUser) {
+                      try { ws.close(); } catch {}
+                    }
+                  }, 6000);
+                }, 10000);
                 if (!settled) { settled = true; resolve(client); }
-              } else if (pType === 0x30) {
+              } else if (pType === 0xd0) { // PINGRESP
+                clearTimeout(slot.pongTimer);
+              } else if (pType === 0x30) { // PUBLISH
                 const tLen = (body[0] << 8) | body[1];
                 let pOff = 2 + tLen;
                 if ((hdr & 0x06) > 0) pOff += 2;
                 try {
                   const payload = JSON.parse(new TextDecoder().decode(body.slice(pOff)));
-                  if (payload.from !== myClientId) onMessage(payload);
+                  if (payload.from === myClientId) continue;
+                  if (payload.id) {
+                    if (seenMsgIds.has(payload.id)) continue;
+                    seenMsgIds.add(payload.id);
+                    if (seenMsgIds.size > 100) seenMsgIds.clear();
+                  }
+                  onMessage(payload);
                 } catch {}
               }
             }
           };
 
           ws.onerror = () => {
-            if (!connected && !closedByUser) {
+            if (!subDone && !closedByUser) {
               clearTimeout(failTimer);
-              ws.close();
-              if (!settled) connect(false);
+              try { ws.close(); } catch {}
             }
           };
 
           ws.onclose = () => {
+            if (slot.ws !== ws) return;
             clearTimeout(failTimer);
-            clearInterval(pingId);
+            clearSlotTimers(slot);
+            slot.ready = false;
             if (closedByUser) return;
-            if (!settled) connect(false);
-            else reconnectTimer = setTimeout(() => connect(true), 2000);
+            if (!subDone && !settled) {
+              failCount++;
+              checkAllFailed();
+            }
+            slot.reconnectTimer = setTimeout(() => connectSlot(slot, true), 2000);
           };
         };
 
-        connect(false);
+        const client = {
+          publish(data) {
+            const msg = Object.assign({ id: Math.random().toString(36).slice(2, 10) }, data);
+            const body = concatBytes([encStr(topic), new TextEncoder().encode(JSON.stringify(msg))]);
+            const pkt = mqttPacket(0x30, body);
+            slots.forEach((slot) => {
+              if (slot.ready) sendRaw(slot, pkt);
+            });
+          },
+          forceReconnect() {
+            if (closedByUser) return;
+            slots.forEach((slot) => connectSlot(slot, true));
+          },
+          close() {
+            closedByUser = true;
+            slots.forEach((slot) => {
+              clearSlotTimers(slot);
+              slot.ready = false;
+              if (slot.ws && slot.ws.readyState <= 1) {
+                try { slot.ws.close(); } catch {}
+              }
+            });
+          },
+        };
+
+        slots.forEach((slot) => connectSlot(slot, false));
       });
     }
 
@@ -1010,14 +1077,40 @@
       };
     }
 
+    function clearConnectTimeout() {
+      clearTimeout(connectTimeout);
+      connectTimeout = null;
+    }
+
+    function armConnectTimeout() {
+      clearConnectTimeout();
+      connectTimeout = setTimeout(() => {
+        if (pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected')) return;
+        clearInterval(joinRetryId);
+        playTone([300], 0.16, 0.05);
+        setStatus('Не соединилось', 'err');
+        note('Таймаут. Проверь VPN/сеть или попробуй ручной режим кодом.');
+        $('guestAcceptBtn').disabled = false;
+      }, 15000);
+    }
+
     async function doIceRestart() {
       if (!pc || !mqtt || role !== 'host') return;
+      if (iceRestartAttempts >= 3) {
+        clearConnectTimeout();
+        playTone([300], 0.16, 0.05);
+        setStatus('Не соединилось', 'err');
+        note('3 попытки не помогли. Проверь VPN/сеть.');
+        return;
+      }
+      iceRestartAttempts++;
       try {
-        setStatus('Переподключаю...', 'wait');
+        setStatus(`Переподключаю (${iceRestartAttempts}/3)...`, 'wait');
         const offer = await pc.createOffer({ iceRestart: true, offerToReceiveAudio: true });
         await pc.setLocalDescription(offer);
         await waitIce(pc);
         mqtt.publish({ t: 'offer', restart: true, from: myClientId, sdp: pc.localDescription });
+        armConnectTimeout();
       } catch {}
     }
 
@@ -1035,6 +1128,9 @@
         if (st === 'connected' || ist === 'connected' || ist === 'completed') {
           clearInterval(joinRetryId);
           clearTimeout(iceRestartTimer);
+          iceRestartTimer = null;
+          clearConnectTimeout();
+          iceRestartAttempts = 0;
           if (!wasConnected) {
             wasConnected = true;
             playTone([520, 680], 0.1, 0.06);
@@ -1047,13 +1143,21 @@
           startStats();
         } else if (st === 'disconnected' || ist === 'disconnected') {
           setStatus('Потеря связи...', 'wait');
-          if (role === 'host' && mqtt && !iceRestartTimer) {
-            iceRestartTimer = setTimeout(() => { iceRestartTimer = null; doIceRestart(); }, 2500);
+          if (!iceRestartTimer && mqtt) {
+            iceRestartTimer = setTimeout(() => {
+              iceRestartTimer = null;
+              if (role === 'host') doIceRestart();
+              else mqtt.publish({ t: 'need-restart', from: myClientId });
+            }, 2500);
           }
         } else if (st === 'failed' || ist === 'failed') {
           if (role === 'host' && mqtt) {
             doIceRestart();
+          } else if (role === 'guest' && mqtt) {
+            mqtt.publish({ t: 'need-restart', from: myClientId });
+            setStatus('Переподключаю...', 'wait');
           } else {
+            clearConnectTimeout();
             playTone([300], 0.16, 0.05);
             setStatus('Не соединилось', 'err');
             note('Попробуй переподключиться.');
@@ -1089,7 +1193,9 @@
 
     async function hostRoom() {
       role = 'host';
-      offered = false;
+      lastOfferAt = 0;
+      iceRestartAttempts = 0;
+      seenMsgIds.clear();
       roomId = genRoom();
       roomUrl = location.origin + location.pathname + '#r=' + roomId;
       setStatus('Подключаю канал...', 'wait');
@@ -1109,40 +1215,68 @@
 
     async function guestJoin() {
       role = 'guest';
+      iceRestartAttempts = 0;
+      seenMsgIds.clear();
+      $('guestAcceptBtn').disabled = true;
       setStatus('Подключаюсь...', 'wait');
       note('');
       try {
         await setupMic();
-        mqtt = await openMqtt('vcall/' + roomId, onSignal);
+        if (!mqtt) mqtt = await openMqtt('vcall/' + roomId, onSignal);
         const sendJoin = () => mqtt && mqtt.publish({ t: 'join', from: myClientId });
         sendJoin();
+        clearInterval(joinRetryId);
         joinRetryId = setInterval(sendJoin, 2500);
+        armConnectTimeout();
         setStatus('Соединяю...', 'wait');
       } catch (e) {
+        $('guestAcceptBtn').disabled = false;
         setStatus('Ошибка', 'err');
         note(e.message || 'Не удалось подключиться.');
       }
     }
 
     async function onSignal(msg) {
-      if (role === 'host' && msg.t === 'join' && !offered) {
-        offered = true;
+      if (role === 'host' && msg.t === 'join') {
+        if (pc && pc.connectionState === 'connected') return;
+        const now = Date.now();
+        if (now - lastOfferAt < 2000) return;
+        lastOfferAt = now;
         setStatus('Собеседник здесь...', 'wait');
         const peer = createPc(true);
         sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
         await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
         await waitIce(peer);
         mqtt.publish({ t: 'offer', from: myClientId, sdp: peer.localDescription });
+        armConnectTimeout();
+      } else if (role === 'host' && msg.t === 'need-restart') {
+        doIceRestart();
       } else if (role === 'guest' && msg.t === 'offer') {
         clearInterval(joinRetryId);
-        const peer = msg.restart && pc ? pc : createPc(false);
-        if (!msg.restart) sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
-        await peer.setRemoteDescription(msg.sdp);
-        await peer.setLocalDescription(await peer.createAnswer());
-        await waitIce(peer);
-        mqtt.publish({ t: 'answer', from: myClientId, sdp: peer.localDescription });
-      } else if (role === 'host' && msg.t === 'answer' && pc) {
-        await pc.setRemoteDescription(msg.sdp);
+        const reuse = Boolean(msg.restart && pc && pc.signalingState === 'stable');
+        let peer = reuse ? pc : createPc(false);
+        if (!reuse) {
+          sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
+        }
+        try {
+          await peer.setRemoteDescription(msg.sdp);
+          await peer.setLocalDescription(await peer.createAnswer());
+          await waitIce(peer);
+          mqtt.publish({ t: 'answer', from: myClientId, sdp: peer.localDescription });
+          armConnectTimeout();
+        } catch {
+          // Reset signaling state cleanly if a stale offer collided.
+          peer = createPc(false);
+          sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
+          await peer.setRemoteDescription(msg.sdp);
+          await peer.setLocalDescription(await peer.createAnswer());
+          await waitIce(peer);
+          mqtt.publish({ t: 'answer', from: myClientId, sdp: peer.localDescription });
+        }
+      } else if (role === 'host' && msg.t === 'answer' && pc && pc.signalingState === 'have-local-offer') {
+        try {
+          await pc.setRemoteDescription(msg.sdp);
+        } catch {}
       }
     }
 
@@ -1229,6 +1363,7 @@
       if (wasConnected) playTone([340], 0.14, 0.05);
       clearInterval(joinRetryId);
       clearTimeout(iceRestartTimer);
+      clearConnectTimeout();
       iceRestartTimer = null;
       stopStats();
       if (mqtt) { mqtt.close(); mqtt = null; }
@@ -1246,8 +1381,11 @@
       localMuted = false;
       remoteMuted = false;
       wasConnected = false;
-      offered = false;
+      lastOfferAt = 0;
+      iceRestartAttempts = 0;
+      seenMsgIds.clear();
       role = '';
+      $('guestAcceptBtn').disabled = false;
       localBar.style.width = '0%';
       remoteBar.style.width = '0%';
       $('manualIn').value = '';
@@ -1310,6 +1448,21 @@
         }
       }
     };
+
+    // Reconnect MQTT + ICE on network/VPN changes
+    window.addEventListener('online', () => {
+      if (!mqtt) return;
+      mqtt.forceReconnect();
+      if (wasConnected && pc) {
+        setTimeout(() => {
+          if (role === 'host') doIceRestart();
+          else if (role === 'guest') mqtt.publish({ t: 'need-restart', from: myClientId });
+        }, 1200);
+      }
+    });
+    window.addEventListener('offline', () => {
+      if (wasConnected) setStatus('Нет интернета...', 'wait');
+    });
 
     // Hotkey: M toggles mute
     window.addEventListener('keydown', (e) => {
