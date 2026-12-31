@@ -551,11 +551,11 @@
       transform: scale(1.22);
     }
 
-    /* Right side Chat drawer */
+    /* Right side Chat drawer (Telegram-style, strictly black + pastel pink) */
     .chat-drawer {
-      width: 340px;
+      width: 360px;
       height: 100%;
-      background: var(--bg-elev);
+      background: #0a090d;
       border-left: 1px solid var(--pink-faint);
       display: flex;
       flex-direction: column;
@@ -575,98 +575,228 @@
     }
 
     .drawer-head {
-      padding: 24px 20px 14px;
+      padding: 20px 20px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid var(--pink-faint);
+      background: rgba(10, 9, 13, 0.88);
+    }
+
+    .drawer-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .drawer-title {
       font-size: 14px;
       font-weight: 600;
       color: var(--pink-bright);
     }
 
+    .typing-ind {
+      font-size: 11px;
+      color: var(--pink);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 14px;
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+    .typing-ind.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .typing-dots {
+      display: inline-flex;
+      gap: 2px;
+    }
+    .typing-dots i {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background: var(--pink);
+      display: block;
+      animation: tgBounce 1.1s ease-in-out infinite;
+    }
+    .typing-dots i:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dots i:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes tgBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+      30% { transform: translateY(-3px); opacity: 1; }
+    }
+
     .chat-log {
       flex: 1;
       overflow-y: auto;
-      padding: 8px 18px 14px;
+      padding: 16px 16px 12px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      font-size: 13px;
+      gap: 10px;
+      font-size: 13.5px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--pink-faint) transparent;
+    }
+    .chat-log::-webkit-scrollbar { width: 4px; }
+    .chat-log::-webkit-scrollbar-thumb { background: var(--pink-faint); border-radius: 999px; }
+
+    /* Push messages to bottom like Telegram */
+    .chat-spacer {
+      margin-top: auto;
     }
 
     .chat-empty {
       margin: auto;
       font-size: 12px;
-      color: rgba(245, 184, 207, 0.32);
+      color: rgba(245, 184, 207, 0.3);
+      letter-spacing: 0.01em;
     }
 
     .chat-msg {
-      max-width: 85%;
-      padding: 9px 13px;
-      border-radius: 16px 16px 16px 4px;
-      background: var(--bg-soft);
+      position: relative;
+      max-width: 82%;
+      padding: 7px 11px 7px 12px;
+      border-radius: 17px 17px 17px 6px;
+      background: #17131a;
       color: var(--pink-bright);
       word-break: break-word;
       line-height: 1.42;
       align-self: flex-start;
-      animation: msgPop 0.32s var(--ease) both;
+      transform-origin: bottom left;
+      animation: tgInLeft 0.34s cubic-bezier(0.18, 1.12, 0.32, 1) both;
     }
 
     .chat-msg.me {
-      border-radius: 16px 16px 4px 16px;
+      border-radius: 17px 17px 6px 17px;
       background: var(--pink);
       color: var(--bg);
       align-self: flex-end;
+      transform-origin: bottom right;
+      animation: tgInRight 0.34s cubic-bezier(0.18, 1.12, 0.32, 1) both;
     }
 
-    @keyframes msgPop {
-      from { opacity: 0; transform: translateY(10px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    /* Grouped consecutive messages from same sender */
+    .chat-msg.grouped {
+      margin-top: -7px;
+    }
+    .chat-msg.me.grouped {
+      border-top-right-radius: 8px;
+    }
+    .chat-msg:not(.me).grouped {
+      border-top-left-radius: 8px;
+    }
+    .chat-msg.me.has-next {
+      border-bottom-right-radius: 8px;
+    }
+    .chat-msg:not(.me).has-next {
+      border-bottom-left-radius: 8px;
+    }
+
+    /* Subtle Telegram-style tail only on last message in a group */
+    .chat-msg.me:not(.has-next)::after {
+      content: '';
+      position: absolute;
+      right: -4px;
+      bottom: 0;
+      width: 10px;
+      height: 10px;
+      background: radial-gradient(circle at 100% 0%, transparent 10px, var(--pink) 0);
+    }
+    .chat-msg:not(.me):not(.has-next)::after {
+      content: '';
+      position: absolute;
+      left: -4px;
+      bottom: 0;
+      width: 10px;
+      height: 10px;
+      background: radial-gradient(circle at 0% 0%, transparent 10px, #17131a 0);
+    }
+
+    @keyframes tgInRight {
+      from { opacity: 0; transform: translate(10px, 12px) scale(0.9); }
+      to { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
+    @keyframes tgInLeft {
+      from { opacity: 0; transform: translate(-10px, 12px) scale(0.9); }
+      to { opacity: 1; transform: translate(0, 0) scale(1); }
     }
 
     .chat-msg a { color: var(--pink); text-decoration: underline; }
     .chat-msg.me a { color: var(--bg); font-weight: 600; }
 
-    .chat-time {
-      display: block;
+    .chat-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      float: right;
+      margin: 4px 0 -2px 9px;
       font-size: 10px;
+      line-height: 1;
       color: var(--pink-mid);
-      margin-top: 4px;
-      text-align: right;
+      user-select: none;
     }
-    .chat-msg.me .chat-time { color: rgba(6, 6, 8, 0.55); }
+    .chat-msg.me .chat-meta { color: rgba(6, 6, 8, 0.56); }
 
     .chat-form {
-      display: flex;
-      gap: 8px;
-      padding: 14px 16px 20px;
+      padding: 12px 14px 16px;
       border-top: 1px solid var(--pink-faint);
+      background: #0a090d;
     }
 
-    .chat-form input {
+    .chat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #141118;
+      border-radius: 999px;
+      padding: 4px 5px 4px 15px;
+      box-shadow: inset 0 0 0 1px var(--pink-faint);
+      transition: box-shadow 0.25s var(--ease), background 0.25s var(--ease);
+    }
+    .chat-pill:focus-within {
+      background: #18141d;
+      box-shadow: inset 0 0 0 1px var(--pink-low);
+    }
+
+    .chat-pill input {
       flex: 1;
       min-width: 0;
-      border-radius: 999px;
-      padding: 10px 15px;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      padding: 8px 0;
+      font-size: 13.5px;
+    }
+    .chat-pill input:focus {
+      box-shadow: none;
     }
 
     .chat-send {
-      width: 40px;
-      height: 40px;
+      width: 34px;
+      height: 34px;
       border: 0;
       border-radius: 50%;
-      background: var(--pink);
-      color: var(--bg);
-      font-weight: 700;
+      background: var(--pink-faint);
+      color: var(--pink);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: transform 0.16s var(--ease), background 0.2s;
+      transition: transform 0.2s var(--ease), background 0.25s var(--ease), color 0.25s var(--ease);
     }
-    .chat-send:hover { background: var(--pink-bright); }
-    .chat-send:active { transform: scale(0.92); }
+    .chat-send.ready {
+      background: var(--pink);
+      color: var(--bg);
+    }
+    .chat-send.ready:hover {
+      background: var(--pink-bright);
+      transform: scale(1.06);
+    }
+    .chat-send:active { transform: scale(0.9); }
 
     /* Settings sheet (floating above dock) */
     .settings-sheet {
@@ -913,15 +1043,29 @@
     <!-- Slide-out Chat panel -->
     <aside class="chat-drawer closed" id="chatDrawer">
       <div class="drawer-head">
-        <span>Чат</span>
+        <div class="drawer-title-wrap">
+          <span class="drawer-title" id="chatTitle">Чат</span>
+          <span class="typing-ind" id="typingInd">
+            <span>печатает</span>
+            <span class="typing-dots"><i></i><i></i><i></i></span>
+          </span>
+        </div>
         <button class="btn-link" id="chatCloseBtn">Скрыть</button>
       </div>
       <div class="chat-log" id="chatLog">
-        <div class="chat-empty" id="chatEmpty">Сообщений пока нет</div>
+        <div class="chat-spacer" id="chatSpacer"></div>
+        <div class="chat-empty" id="chatEmpty">Напиши первое сообщение</div>
       </div>
       <form class="chat-form" id="chatForm">
-        <input type="text" id="chatIn" placeholder="Написать..." autocomplete="off" />
-        <button class="chat-send" type="submit" title="Отправить">→</button>
+        <div class="chat-pill">
+          <input type="text" id="chatIn" placeholder="Сообщение..." autocomplete="off" />
+          <button class="chat-send" id="chatSendBtn" type="submit" title="Отправить">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 2 11 13"/>
+              <path d="m22 2-7 20-4-9-9-4 20-7z"/>
+            </svg>
+          </button>
+        </div>
       </form>
     </aside>
   </div>
@@ -1026,8 +1170,11 @@
     const chatToggleBtn = $('chatToggleBtn');
     const unreadDot = $('unreadDot');
     const chatLog = $('chatLog');
+    const chatSpacer = $('chatSpacer');
     const chatEmpty = $('chatEmpty');
     const chatIn = $('chatIn');
+    const chatSendBtn = $('chatSendBtn');
+    const typingInd = $('typingInd');
     const settingsSheet = $('settingsSheet');
     const settingsToggleBtn = $('settingsToggleBtn');
     const roomQr = $('roomQr');
@@ -1227,11 +1374,21 @@
       return false;
     }
 
-    // --- Chat ---
+    let lastChatMe = null;
+    let lastChatEl = null;
+    let typingHideTimer = null;
+    let lastTypingSentAt = 0;
+
+    // --- Chat (Telegram-style bottom-aligned, grouped bubbles, inline time + checks) ---
     function appendChat(text, isMe) {
       chatEmpty.classList.add('hidden');
       const box = document.createElement('div');
       box.className = 'chat-msg' + (isMe ? ' me' : '');
+      if (lastChatEl && lastChatMe === isMe) {
+        lastChatEl.classList.add('has-next');
+        box.classList.add('grouped');
+      }
+
       const urlRe = /(https?:\/\/[^\s]+)/g;
       let last = 0;
       let m;
@@ -1247,17 +1404,21 @@
       }
       if (last < text.length) box.appendChild(document.createTextNode(text.slice(last)));
 
-      const tm = document.createElement('span');
-      tm.className = 'chat-time';
+      const meta = document.createElement('span');
+      meta.className = 'chat-meta';
       const d = new Date();
-      tm.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-      box.appendChild(tm);
+      const timeStr = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      meta.textContent = isMe ? `${timeStr} ✓✓` : timeStr;
+      box.appendChild(meta);
 
       chatLog.appendChild(box);
-      chatLog.scrollTop = chatLog.scrollHeight;
+      chatLog.scrollTo({ top: chatLog.scrollHeight, behavior: 'smooth' });
+      lastChatMe = isMe;
+      lastChatEl = box;
 
-      if (!isMe && chatDrawer.classList.contains('closed')) {
-        unreadDot.classList.add('show');
+      if (!isMe) {
+        typingInd.classList.remove('show');
+        if (chatDrawer.classList.contains('closed')) unreadDot.classList.add('show');
       }
     }
 
@@ -1877,6 +2038,10 @@
             } else if (data.t === 'chat' && typeof data.text === 'string') {
               appendChat(data.text, false);
               playTone([620], 0.08, 0.16);
+            } else if (data.t === 'typing') {
+              typingInd.classList.add('show');
+              clearTimeout(typingHideTimer);
+              typingHideTimer = setTimeout(() => typingInd.classList.remove('show'), 2200);
             } else if (data.t === 'ext-sync') {
               window.postMessage({ source: 'vcall-page', type: 'ext-sync', payload: data.payload }, '*');
             }
@@ -2337,10 +2502,15 @@
       $('guestAcceptBtn').textContent = 'Принять';
       $('guestAcceptBtn').onclick = guestJoin;
       chatLog.innerHTML = '';
+      chatLog.appendChild(chatSpacer);
       chatLog.appendChild(chatEmpty);
       chatEmpty.classList.remove('hidden');
+      lastChatMe = null;
+      lastChatEl = null;
+      typingInd.classList.remove('show');
       unreadDot.classList.remove('show');
       chatIn.value = '';
+      chatSendBtn.classList.remove('ready');
       renderQr('');
       $('manualIn').value = '';
       $('manualAnswerIn').value = '';
@@ -2412,6 +2582,16 @@
       }
     });
 
+    chatIn.oninput = () => {
+      const hasText = Boolean(chatIn.value.trim());
+      chatSendBtn.classList.toggle('ready', hasText);
+      const now = Date.now();
+      if (hasText && now - lastTypingSentAt > 1200) {
+        lastTypingSentAt = now;
+        sendCtl({ t: 'typing' });
+      }
+    };
+
     $('chatForm').onsubmit = (e) => {
       e.preventDefault();
       const text = chatIn.value.trim();
@@ -2419,6 +2599,7 @@
       if (sendCtl({ t: 'chat', text })) {
         appendChat(text, true);
         chatIn.value = '';
+        chatSendBtn.classList.remove('ready');
       } else {
         note('Чат доступен после соединения.');
       }
