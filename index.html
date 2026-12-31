@@ -6,9 +6,10 @@
   <title>Звонок</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --card: #181c24;
-      --border: #2a3140;
+      --bg: #0e1015;
+      --card: #171b23;
+      --card-2: #1f2531;
+      --border: #2b3344;
       --text: #f1f4f9;
       --muted: #93a0b4;
       --accent: #4f8cff;
@@ -22,7 +23,7 @@
     body {
       margin: 0;
       min-height: 100dvh;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #182032 0%, var(--bg) 55%);
       color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       display: flex;
@@ -33,14 +34,14 @@
 
     .app {
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 24px 20px;
+      padding: 22px 18px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       text-align: center;
     }
 
@@ -49,7 +50,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       color: var(--muted);
     }
@@ -70,19 +71,113 @@
     }
 
     .timer {
-      font-size: 38px;
+      font-size: 40px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
-      margin: -4px 0 4px;
+      line-height: 1;
+    }
+
+    .remote-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      align-self: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .remote-pill.muted {
+      border-color: rgba(255, 92, 92, 0.55);
+      color: #ffb4b4;
+      background: rgba(255, 92, 92, 0.12);
+    }
+
+    .meters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+    }
+    .meter-box {
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .meter-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #0d1016;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green), var(--accent));
+      transition: width 60ms linear;
+    }
+
+    .control-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .slider-line {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+    .slider-head strong { color: var(--text); font-weight: 600; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text);
+      gap: 10px;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
     }
 
     .btn {
       width: 100%;
       border: 0;
       border-radius: 14px;
-      padding: 15px 16px;
-      font-size: 16px;
+      padding: 14px 16px;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       color: #fff;
@@ -91,30 +186,47 @@
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn.secondary { background: #262c38; color: var(--text); }
+    .btn.secondary { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
     .btn.danger { background: var(--red); }
-    .btn.green { background: var(--green); color: #0b1910; }
-    .btn.muted { background: #5a3c19; color: #ffe4b5; }
-
-    textarea {
-      width: 100%;
-      min-height: 76px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #0d1016;
-      color: var(--text);
-      font-size: 12px;
-      font-family: ui-monospace, Menlo, monospace;
-      padding: 10px;
-      resize: none;
-      word-break: break-all;
-    }
-    textarea:focus { outline: none; border-color: var(--accent); }
+    .btn.green { background: var(--green); color: #0a1b10; }
+    .btn.muted-on { background: #5a3c19; border: 1px solid var(--amber); color: #ffe4b5; }
 
     .row {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 70px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0d1016;
+      color: var(--text);
+      font-size: 11px;
+      font-family: ui-monospace, Menlo, monospace;
+      padding: 9px;
+      resize: none;
+      word-break: break-all;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+
+    details {
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    details summary {
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
     }
 
     .hint {
@@ -136,37 +248,86 @@
 
     <div class="timer" id="timer">00:00</div>
 
-    <!-- Начало -->
-    <div id="homeView" style="display:flex;flex-direction:column;gap:12px;">
-      <button class="btn" id="startBtn">Позвать</button>
-      <textarea id="pasteIn" placeholder="Или вставь код / ссылку сюда"></textarea>
-      <button class="btn secondary hidden" id="pasteGoBtn">Подключиться</button>
+    <!-- Главная -->
+    <div id="homeView" class="stack">
+      <button class="btn" id="createRoomBtn">Создать ссылку</button>
+      <p class="hint">Кидаешь ссылку девушке — она жмёт «Принять», и сразу голос.</p>
+      <details>
+        <summary>Запасной режим (без брокера, кодом)</summary>
+        <div class="stack" style="margin-top:10px;">
+          <button class="btn secondary" id="manualStartBtn">Создать код</button>
+          <textarea id="manualIn" placeholder="Вставь код или ссылку приглашения"></textarea>
+          <button class="btn secondary hidden" id="manualAcceptBtn">Ответить кодом</button>
+        </div>
+      </details>
     </div>
 
-    <!-- Ожидание ответа -->
-    <div id="waitAnswerView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-      <p class="hint">Ссылка скопирована. Отправь её девушке.</p>
-      <button class="btn secondary" id="copyOfferBtn">Скопировать ссылку ещё раз</button>
-      <textarea id="answerIn" placeholder="Вставь ответ от неё сюда"></textarea>
-      <button class="btn green" id="connectBtn">Соединить</button>
-      <button class="btn secondary" id="cancelBtn1">Отмена</button>
+    <!-- Ожидание девушки по ссылке -->
+    <div id="hostWaitView" class="stack hidden">
+      <p class="hint">Ссылка скопирована. Отправь её и жди.</p>
+      <button class="btn secondary" id="copyRoomBtn">Скопировать ссылку ещё раз</button>
+      <button class="btn danger" id="hostCancelBtn">Отмена</button>
     </div>
 
-    <!-- Входящий вызов по ссылке -->
-    <div id="incomingView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+    <!-- Входящий по ссылке -->
+    <div id="guestView" class="stack hidden">
       <p class="hint">Тебя зовут в голосовой звонок.</p>
-      <button class="btn green" id="acceptBtn">Ответить</button>
+      <button class="btn green" id="guestAcceptBtn">Принять</button>
     </div>
 
-    <!-- Отправка ответа -->
-    <div id="sendAnswerView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-      <p class="hint">Ответ скопирован. Отправь его обратно и не закрывай страницу.</p>
-      <button class="btn secondary" id="copyAnswerBtn">Скопировать ответ ещё раз</button>
-      <button class="btn danger" id="cancelBtn2">Отмена</button>
+    <!-- Ручной режим: ожидание ответа -->
+    <div id="manualWaitView" class="stack hidden">
+      <p class="hint">Код приглашения скопирован. Отправь его и вставь ответ:</p>
+      <button class="btn secondary" id="copyManualOfferBtn">Скопировать ещё раз</button>
+      <textarea id="manualAnswerIn" placeholder="Вставь ответный код сюда"></textarea>
+      <button class="btn green" id="manualConnectBtn">Соединить</button>
+      <button class="btn secondary" id="manualCancel1">Отмена</button>
+    </div>
+
+    <!-- Ручной режим: ответ готов -->
+    <div id="manualAnswerView" class="stack hidden">
+      <p class="hint">Ответ скопирован. Отправь обратно и не закрывай страницу.</p>
+      <button class="btn secondary" id="copyManualAnswerBtn">Скопировать ответ ещё раз</button>
+      <button class="btn danger" id="manualCancel2">Отмена</button>
     </div>
 
     <!-- В звонке -->
-    <div id="callView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+    <div id="callView" class="stack hidden">
+      <div class="remote-pill" id="remoteMicPill">Собеседник: микр. вкл</div>
+
+      <div class="meters">
+        <div class="meter-box">
+          <span>Ты</span>
+          <div class="meter-track"><div class="meter-fill" id="localBar"></div></div>
+        </div>
+        <div class="meter-box">
+          <span>Собеседник</span>
+          <div class="meter-track"><div class="meter-fill" id="remoteBar"></div></div>
+        </div>
+      </div>
+
+      <div class="control-box">
+        <div class="slider-line">
+          <div class="slider-head"><span>Громкость собеседника</span><strong id="volVal">100%</strong></div>
+          <input type="range" id="volRange" min="0" max="2" step="0.05" value="1" />
+        </div>
+
+        <label class="toggle-row">
+          <span>Гасить шум собеседника</span>
+          <input type="checkbox" id="rxNoiseToggle" checked />
+        </label>
+
+        <div class="slider-line" id="rxThreshBox">
+          <div class="slider-head"><span>Порог тишины</span><strong id="rxThreshVal">18</strong></div>
+          <input type="range" id="rxThreshRange" min="0" max="80" step="2" value="18" />
+        </div>
+
+        <label class="toggle-row">
+          <span>Шумодав моего микрофона</span>
+          <input type="checkbox" id="txNoiseToggle" checked />
+        </label>
+      </div>
+
       <div class="row">
         <button class="btn secondary" id="muteBtn">Микр. вкл</button>
         <button class="btn danger" id="hangupBtn">Сбросить</button>
@@ -176,7 +337,8 @@
     <p class="hint" id="msg"></p>
   </main>
 
-  <audio id="remoteAudio" autoplay playsinline></audio>
+  <!-- Anchor element keeps Chromium playing WebRTC remote stream inside AudioContext -->
+  <audio id="remoteAudio" autoplay playsinline muted></audio>
 
   <script>
     const ICE = {
@@ -190,34 +352,70 @@
       }],
     };
 
+    // shortcut: public MQTT brokers can be blocked or rate-limited in RF; manual code mode stays as fallback.
+    const MQTT_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt',
+    ];
+
     const $ = (id) => document.getElementById(id);
     const dot = $('dot');
     const statusEl = $('status');
     const timerEl = $('timer');
     const msgEl = $('msg');
     const remoteAudio = $('remoteAudio');
+    const remoteMicPill = $('remoteMicPill');
+    const localBar = $('localBar');
+    const remoteBar = $('remoteBar');
+    const volRange = $('volRange');
+    const volVal = $('volVal');
+    const rxNoiseToggle = $('rxNoiseToggle');
+    const rxThreshBox = $('rxThreshBox');
+    const rxThreshRange = $('rxThreshRange');
+    const rxThreshVal = $('rxThreshVal');
+    const txNoiseToggle = $('txNoiseToggle');
+    const muteBtn = $('muteBtn');
 
     const views = {
       home: $('homeView'),
-      waitAnswer: $('waitAnswerView'),
-      incoming: $('incomingView'),
-      sendAnswer: $('sendAnswerView'),
+      hostWait: $('hostWaitView'),
+      guest: $('guestView'),
+      manualWait: $('manualWaitView'),
+      manualAnswer: $('manualAnswerView'),
       call: $('callView'),
     };
 
     let pc = null;
-    let stream = null;
-    let muted = false;
+    let dc = null;
+    let rawMicStream = null;
+    let sendStream = null;
+    let remoteStream = null;
+    let audioCtx = null;
+    let txHighpass = null;
+    let txGate = null;
+    let txAnalyser = null;
+    let rxHighpass = null;
+    let rxGate = null;
+    let rxGain = null;
+    let rxAnalyser = null;
+    let meterRaf = null;
+    let localMuted = false;
+    let remoteMuted = false;
     let timerId = null;
     let startedAt = 0;
-    let offerUrl = '';
-    let answerCode = '';
-    let incomingOfferCode = '';
+
+    let mqtt = null;
+    let roomId = '';
+    let roomUrl = '';
+    let role = '';
+    let joinRetryId = null;
+    let offered = false;
+    let manualOfferUrl = '';
+    let manualAnswerCode = '';
+    let myClientId = 'vc-' + Math.random().toString(36).slice(2, 10);
 
     function show(name) {
-      Object.entries(views).forEach(([k, el]) => {
-        el.classList.toggle('hidden', k !== name);
-      });
+      Object.entries(views).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
     }
 
     function setStatus(text, kind = '') {
@@ -255,12 +453,395 @@
       }
     }
 
+    function ensureAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    // --- Minimal MQTT 3.1.1 over WebSocket ---
+    function encStr(str) {
+      const b = new TextEncoder().encode(str);
+      const out = new Uint8Array(2 + b.length);
+      out[0] = (b.length >> 8) & 0xff;
+      out[1] = b.length & 0xff;
+      out.set(b, 2);
+      return out;
+    }
+
+    function encRemLen(n) {
+      const out = [];
+      do {
+        let d = n % 128;
+        n = Math.floor(n / 128);
+        if (n > 0) d |= 0x80;
+        out.push(d);
+      } while (n > 0);
+      return new Uint8Array(out);
+    }
+
+    function concatBytes(parts) {
+      const len = parts.reduce((a, p) => a + p.length, 0);
+      const out = new Uint8Array(len);
+      let off = 0;
+      for (const p of parts) { out.set(p, off); off += p.length; }
+      return out;
+    }
+
+    function mqttPacket(type, body) {
+      return concatBytes([new Uint8Array([type]), encRemLen(body.length), body]);
+    }
+
+    function openMqtt(topic, onMessage) {
+      return new Promise((resolve, reject) => {
+        let idx = 0;
+        let settled = false;
+
+        const tryNext = () => {
+          if (idx >= MQTT_BROKERS.length) {
+            if (!settled) { settled = true; reject(new Error('Брокеры недоступны. Используй запасной режим кодом.')); }
+            return;
+          }
+          const url = MQTT_BROKERS[idx++];
+          const ws = new WebSocket(url, 'mqtt');
+          ws.binaryType = 'arraybuffer';
+          let buf = new Uint8Array(0);
+          let pingId = null;
+          let closed = false;
+
+          const failTimer = setTimeout(() => {
+            if (!connected) { closed = true; ws.close(); tryNext(); }
+          }, 4500);
+
+          let connected = false;
+
+          const send = (bytes) => {
+            if (ws.readyState === WebSocket.OPEN) ws.send(bytes);
+          };
+
+          const client = {
+            publish(data) {
+              const body = concatBytes([encStr(topic), new TextEncoder().encode(JSON.stringify(data))]);
+              send(mqttPacket(0x30, body));
+            },
+            close() {
+              closed = true;
+              clearTimeout(failTimer);
+              clearInterval(pingId);
+              if (ws.readyState <= 1) ws.close();
+            },
+          };
+
+          ws.onopen = () => {
+            const varHdr = concatBytes([encStr('MQTT'), new Uint8Array([0x04, 0x02, 0x00, 0x3c])]);
+            send(mqttPacket(0x10, concatBytes([varHdr, encStr(myClientId)])));
+          };
+
+          ws.onmessage = (ev) => {
+            const chunk = new Uint8Array(ev.data);
+            buf = concatBytes([buf, chunk]);
+            while (buf.length >= 2) {
+              const hdr = buf[0];
+              let mult = 1, remLen = 0, pos = 1, byte;
+              do {
+                if (pos >= buf.length) return;
+                byte = buf[pos++];
+                remLen += (byte & 0x7f) * mult;
+                mult *= 128;
+              } while (byte & 0x80);
+              if (buf.length < pos + remLen) return;
+              const body = buf.slice(pos, pos + remLen);
+              buf = buf.slice(pos + remLen);
+
+              const pType = hdr & 0xf0;
+              if (pType === 0x20) { // CONNACK
+                clearTimeout(failTimer);
+                if (body[1] !== 0) { closed = true; ws.close(); tryNext(); return; }
+                connected = true;
+                send(mqttPacket(0x82, concatBytes([new Uint8Array([0x00, 0x01]), encStr(topic), new Uint8Array([0x00])])));
+                pingId = setInterval(() => send(new Uint8Array([0xc0, 0x00])), 25000);
+                if (!settled) { settled = true; resolve(client); }
+              } else if (pType === 0x30) { // PUBLISH
+                const tLen = (body[0] << 8) | body[1];
+                let pOff = 2 + tLen;
+                if ((hdr & 0x06) > 0) pOff += 2;
+                try {
+                  const payload = JSON.parse(new TextDecoder().decode(body.slice(pOff)));
+                  if (payload.from !== myClientId) onMessage(payload);
+                } catch {}
+              }
+            }
+          };
+
+          ws.onerror = () => {
+            if (!connected && !closed) { clearTimeout(failTimer); closed = true; ws.close(); tryNext(); }
+          };
+
+          ws.onclose = () => {
+            clearTimeout(failTimer);
+            clearInterval(pingId);
+            if (!connected && !closed) tryNext();
+          };
+        };
+
+        tryNext();
+      });
+    }
+
+    // --- Audio processing (highpass + soft noise gate + 0-200% GainNode) ---
+    // shortcut: highpass + noise gate cuts hum and quiet hiss, not loud background speech (would need RNNoise WASM).
+    async function setupMic() {
+      if (sendStream) return sendStream;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Нужен HTTPS для доступа к микрофону.');
+      }
+      rawMicStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+
+      const ctx = ensureAudioCtx();
+      const src = ctx.createMediaStreamSource(rawMicStream);
+      txHighpass = ctx.createBiquadFilter();
+      txHighpass.type = 'highpass';
+      txHighpass.frequency.value = txNoiseToggle.checked ? 120 : 20;
+      txHighpass.Q.value = 0.7;
+
+      txGate = ctx.createGain();
+      txGate.gain.value = 1;
+
+      txAnalyser = ctx.createAnalyser();
+      txAnalyser.fftSize = 256;
+
+      const dest = ctx.createMediaStreamDestination();
+      src.connect(txHighpass);
+      txHighpass.connect(txGate);
+      txGate.connect(txAnalyser);
+      txGate.connect(dest);
+
+      sendStream = dest.stream;
+      applyMute();
+      startMeterLoop();
+      return sendStream;
+    }
+
+    function setupRemoteAudio(stream) {
+      remoteStream = stream;
+      remoteAudio.srcObject = stream;
+      remoteAudio.muted = true;
+      remoteAudio.play().catch(() => {});
+
+      const ctx = ensureAudioCtx();
+      const src = ctx.createMediaStreamSource(stream);
+
+      rxHighpass = ctx.createBiquadFilter();
+      rxHighpass.type = 'highpass';
+      rxHighpass.frequency.value = rxNoiseToggle.checked ? 115 : 20;
+      rxHighpass.Q.value = 0.7;
+
+      rxGate = ctx.createGain();
+      rxGate.gain.value = 1;
+
+      rxGain = ctx.createGain();
+      rxGain.gain.value = Number(volRange.value);
+
+      rxAnalyser = ctx.createAnalyser();
+      rxAnalyser.fftSize = 256;
+
+      src.connect(rxHighpass);
+      rxHighpass.connect(rxAnalyser);
+      rxHighpass.connect(rxGate);
+      rxGate.connect(rxGain);
+      rxGain.connect(ctx.destination);
+
+      startMeterLoop();
+    }
+
+    function rmsLevel(analyser) {
+      if (!analyser) return 0;
+      const data = new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = (data[i] - 128) / 128;
+        sum += v * v;
+      }
+      return Math.min(100, Math.round(Math.sqrt(sum / data.length) * 320));
+    }
+
+    function startMeterLoop() {
+      if (meterRaf) return;
+      const tick = () => {
+        const now = audioCtx ? audioCtx.currentTime : 0;
+        const lRaw = localMuted ? 0 : rmsLevel(txAnalyser);
+        const rRaw = remoteMuted ? 0 : rmsLevel(rxAnalyser);
+
+        if (txGate && audioCtx) {
+          const target = !txNoiseToggle.checked || lRaw >= 8 ? 1 : 0.08;
+          txGate.gain.setTargetAtTime(target, now, target === 1 ? 0.015 : 0.14);
+        }
+
+        const rxThresh = Number(rxThreshRange.value);
+        if (rxGate && audioCtx) {
+          const target = !rxNoiseToggle.checked || rRaw >= rxThresh ? 1 : 0.05;
+          rxGate.gain.setTargetAtTime(target, now, target === 1 ? 0.015 : 0.14);
+        }
+
+        localBar.style.width = lRaw + '%';
+        remoteBar.style.width = rRaw + '%';
+        meterRaf = requestAnimationFrame(tick);
+      };
+      meterRaf = requestAnimationFrame(tick);
+    }
+
+    function updateRemoteMicUI() {
+      remoteMicPill.textContent = remoteMuted ? 'Собеседник: микр. выкл' : 'Собеседник: микр. вкл';
+      remoteMicPill.classList.toggle('muted', remoteMuted);
+    }
+
+    function sendMuteState() {
+      if (dc && dc.readyState === 'open') {
+        dc.send(JSON.stringify({ m: localMuted }));
+      }
+    }
+
+    function applyMute() {
+      if (rawMicStream) rawMicStream.getAudioTracks().forEach((t) => (t.enabled = !localMuted));
+      if (sendStream) sendStream.getAudioTracks().forEach((t) => (t.enabled = !localMuted));
+      muteBtn.textContent = localMuted ? 'Микр. выкл' : 'Микр. вкл';
+      muteBtn.classList.toggle('muted-on', localMuted);
+      sendMuteState();
+    }
+
+    function bindDataChannel(channel) {
+      dc = channel;
+      dc.onopen = () => sendMuteState();
+      dc.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          if (typeof data.m === 'boolean') {
+            remoteMuted = data.m;
+            updateRemoteMicUI();
+          }
+        } catch {}
+      };
+    }
+
+    function createPc(isHost) {
+      if (pc) pc.close();
+      pc = new RTCPeerConnection(ICE);
+      if (isHost) bindDataChannel(pc.createDataChannel('ctl'));
+      else pc.ondatachannel = (ev) => bindDataChannel(ev.channel);
+
+      pc.ontrack = (ev) => setupRemoteAudio(ev.streams[0]);
+
+      const onState = () => {
+        if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected') {
+          clearInterval(joinRetryId);
+          setStatus('На связи', 'ok');
+          note('');
+          updateRemoteMicUI();
+          show('call');
+          startTimer();
+        } else if (pc.connectionState === 'failed') {
+          setStatus('Не соединилось', 'err');
+          note('Попробуйте оба через Wi-Fi.');
+        } else if (pc.connectionState === 'disconnected') {
+          setStatus('Переподключение...', 'wait');
+        }
+      };
+      pc.onconnectionstatechange = onState;
+      pc.oniceconnectionstatechange = onState;
+      return pc;
+    }
+
+    function waitIce(peer, ms = 5000) {
+      if (peer.iceGatheringState === 'complete') return Promise.resolve();
+      return new Promise((resolve) => {
+        const done = () => {
+          clearTimeout(t);
+          peer.removeEventListener('icegatheringstatechange', check);
+          resolve();
+        };
+        const check = () => { if (peer.iceGatheringState === 'complete') done(); };
+        const t = setTimeout(done, ms);
+        peer.addEventListener('icegatheringstatechange', check);
+      });
+    }
+
+    // --- 1-click room flow via MQTT WSS ---
+    function genRoom() {
+      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+      let id = '';
+      for (let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
+      return id;
+    }
+
+    async function hostRoom() {
+      role = 'host';
+      offered = false;
+      roomId = genRoom();
+      roomUrl = location.origin + location.pathname + '#r=' + roomId;
+      setStatus('Подключаю канал...', 'wait');
+      note('');
+      try {
+        await setupMic();
+        mqtt = await openMqtt('vcall/' + roomId, onSignal);
+        const copied = await copy(roomUrl);
+        show('hostWait');
+        setStatus('Жду собеседника', 'wait');
+        note(copied ? 'Ссылка в буфере.' : 'Нажми «Скопировать ссылку ещё раз».');
+      } catch (e) {
+        setStatus('Ошибка', 'err');
+        note(e.message || 'Не удалось создать ссылку.');
+      }
+    }
+
+    async function guestJoin() {
+      role = 'guest';
+      setStatus('Подключаюсь...', 'wait');
+      note('');
+      try {
+        await setupMic();
+        mqtt = await openMqtt('vcall/' + roomId, onSignal);
+        const sendJoin = () => mqtt && mqtt.publish({ t: 'join', from: myClientId });
+        sendJoin();
+        joinRetryId = setInterval(sendJoin, 2500);
+        setStatus('Соединяю...', 'wait');
+      } catch (e) {
+        setStatus('Ошибка', 'err');
+        note(e.message || 'Не удалось подключиться.');
+      }
+    }
+
+    async function onSignal(msg) {
+      if (role === 'host' && msg.t === 'join' && !offered) {
+        offered = true;
+        setStatus('Собеседник здесь...', 'wait');
+        const peer = createPc(true);
+        sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
+        await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
+        await waitIce(peer);
+        mqtt.publish({ t: 'offer', from: myClientId, sdp: peer.localDescription });
+      } else if (role === 'guest' && msg.t === 'offer') {
+        clearInterval(joinRetryId);
+        const peer = createPc(false);
+        sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
+        await peer.setRemoteDescription(msg.sdp);
+        await peer.setLocalDescription(await peer.createAnswer());
+        await waitIce(peer);
+        mqtt.publish({ t: 'answer', from: myClientId, sdp: peer.localDescription });
+      } else if (role === 'host' && msg.t === 'answer' && pc) {
+        await pc.setRemoteDescription(msg.sdp);
+      }
+    }
+
+    // --- Manual fallback (no broker at all) ---
     function toB64(bytes) {
       let s = '';
       for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
       return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
-
     function fromB64(b64) {
       const p = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
       const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + p);
@@ -268,7 +849,6 @@
       for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
       return out;
     }
-
     async function encode(obj) {
       const raw = new TextEncoder().encode(JSON.stringify(obj));
       if ('CompressionStream' in window) {
@@ -280,7 +860,6 @@
       }
       return 'r:' + toB64(raw);
     }
-
     async function decode(input) {
       let s = input.trim();
       if (s.includes('#')) s = s.slice(s.indexOf('#') + 1);
@@ -292,118 +871,42 @@
         w.close();
         return JSON.parse(await new Response(ds.readable).text());
       }
-      if (s.startsWith('r:')) {
-        return JSON.parse(new TextDecoder().decode(fromB64(s.slice(2))));
-      }
+      if (s.startsWith('r:')) return JSON.parse(new TextDecoder().decode(fromB64(s.slice(2))));
       return JSON.parse(s);
     }
 
-    function waitIce(peer, ms = 5000) {
-      if (peer.iceGatheringState === 'complete') return Promise.resolve();
-      return new Promise((resolve) => {
-        const done = () => {
-          clearTimeout(t);
-          peer.removeEventListener('icegatheringstatechange', onChange);
-          resolve();
-        };
-        const onChange = () => {
-          if (peer.iceGatheringState === 'complete') done();
-        };
-        const t = setTimeout(done, ms);
-        peer.addEventListener('icegatheringstatechange', onChange);
-      });
-    }
-
-    async function getMic() {
-      if (stream) return stream;
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Нужен HTTPS для доступа к микрофону.');
-      }
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: false,
-      });
-      return stream;
-    }
-
-    function makePc() {
-      if (pc) pc.close();
-      pc = new RTCPeerConnection(ICE);
-      pc.ontrack = (e) => {
-        remoteAudio.srcObject = e.streams[0];
-        remoteAudio.play().catch(() => {});
-      };
-      const onState = () => {
-        const st = pc.connectionState;
-        if (st === 'connected' || pc.iceConnectionState === 'connected') {
-          setStatus('На связи', 'ok');
-          note('');
-          show('call');
-          startTimer();
-        } else if (st === 'failed') {
-          setStatus('Не соединилось', 'err');
-          note('Попробуйте оба с Wi-Fi.');
-        } else if (st === 'disconnected') {
-          setStatus('Переподключение...', 'wait');
-        }
-      };
-      pc.onconnectionstatechange = onState;
-      pc.oniceconnectionstatechange = onState;
-      return pc;
-    }
-
-    function reset() {
-      if (pc) { pc.close(); pc = null; }
-      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
-      remoteAudio.srcObject = null;
-      muted = false;
-      $('muteBtn').textContent = 'Микр. вкл';
-      $('muteBtn').classList.remove('muted');
-      $('answerIn').value = '';
-      $('pasteIn').value = '';
-      $('pasteGoBtn').classList.add('hidden');
-      stopTimer();
-      setStatus('Готово', '');
-      note('');
-      history.replaceState(null, '', location.pathname);
-      show('home');
-    }
-
-    async function createOffer() {
-      setStatus('Создаю...', 'wait');
-      note('');
+    async function manualStart() {
+      setStatus('Создаю код...', 'wait');
       try {
-        const mic = await getMic();
-        const peer = makePc();
+        const mic = await setupMic();
+        const peer = createPc(true);
         mic.getTracks().forEach((t) => peer.addTrack(t, mic));
         await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
         await waitIce(peer);
-        const code = await encode(peer.localDescription);
-        offerUrl = location.origin + location.pathname + '#o=' + code;
-        const ok = await copy(offerUrl);
-        show('waitAnswer');
+        manualOfferUrl = location.origin + location.pathname + '#o=' + await encode(peer.localDescription);
+        const ok = await copy(manualOfferUrl);
+        show('manualWait');
         setStatus('Жду ответ', 'wait');
-        note(ok ? 'Ссылка в буфере.' : 'Нажми «Скопировать ссылку ещё раз».');
+        note(ok ? 'Код в буфере.' : 'Нажми «Скопировать ещё раз».');
       } catch (e) {
         setStatus('Ошибка', 'err');
         note(e.message || 'Нет доступа к микрофону.');
       }
     }
 
-    async function answerOffer(rawCode) {
+    async function manualAnswer(raw) {
       setStatus('Отвечаю...', 'wait');
-      note('');
       try {
-        const desc = await decode(rawCode);
-        const mic = await getMic();
-        const peer = makePc();
+        const desc = await decode(raw);
+        const mic = await setupMic();
+        const peer = createPc(false);
         mic.getTracks().forEach((t) => peer.addTrack(t, mic));
         await peer.setRemoteDescription(desc);
         await peer.setLocalDescription(await peer.createAnswer());
         await waitIce(peer);
-        answerCode = await encode(peer.localDescription);
-        const ok = await copy(answerCode);
-        show('sendAnswer');
+        manualAnswerCode = await encode(peer.localDescription);
+        const ok = await copy(manualAnswerCode);
+        show('manualAnswer');
         setStatus('Жду соединения', 'wait');
         note(ok ? 'Ответ в буфере.' : 'Нажми «Скопировать ответ ещё раз».');
       } catch (e) {
@@ -412,49 +915,89 @@
       }
     }
 
-    async function applyAnswer(rawCode) {
+    function reset() {
+      clearInterval(joinRetryId);
+      if (mqtt) { mqtt.close(); mqtt = null; }
+      if (dc) { dc.close(); dc = null; }
+      if (pc) { pc.close(); pc = null; }
+      if (rawMicStream) { rawMicStream.getTracks().forEach((t) => t.stop()); rawMicStream = null; }
+      sendStream = null;
+      remoteStream = null;
+      remoteAudio.srcObject = null;
+      if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
+      txHighpass = txGate = txAnalyser = rxHighpass = rxGate = rxGain = rxAnalyser = null;
+      localMuted = false;
+      remoteMuted = false;
+      offered = false;
+      role = '';
+      localBar.style.width = '0%';
+      remoteBar.style.width = '0%';
+      $('manualIn').value = '';
+      $('manualAnswerIn').value = '';
+      $('manualAcceptBtn').classList.add('hidden');
+      stopTimer();
+      setStatus('Готово', '');
+      note('');
+      history.replaceState(null, '', location.pathname);
+      show('home');
+    }
+
+    // Events
+    $('createRoomBtn').onclick = hostRoom;
+    $('copyRoomBtn').onclick = async () => note((await copy(roomUrl)) ? 'Скопировано.' : 'Не вышло.');
+    $('hostCancelBtn').onclick = reset;
+    $('guestAcceptBtn').onclick = guestJoin;
+
+    $('manualStartBtn').onclick = manualStart;
+    $('manualIn').oninput = () => $('manualAcceptBtn').classList.toggle('hidden', !$('manualIn').value.trim());
+    $('manualAcceptBtn').onclick = () => manualAnswer($('manualIn').value);
+    $('copyManualOfferBtn').onclick = async () => note((await copy(manualOfferUrl)) ? 'Скопировано.' : 'Не вышло.');
+    $('manualConnectBtn').onclick = async () => {
       if (!pc) return;
       try {
-        const desc = await decode(rawCode);
-        await pc.setRemoteDescription(desc);
+        await pc.setRemoteDescription(await decode($('manualAnswerIn').value));
         setStatus('Соединяю...', 'wait');
-        note('');
       } catch {
         note('Неверный ответ.');
       }
-    }
+    };
+    $('copyManualAnswerBtn').onclick = async () => note((await copy(manualAnswerCode)) ? 'Скопировано.' : 'Не вышло.');
+    $('manualCancel1').onclick = reset;
+    $('manualCancel2').onclick = reset;
 
-    $('startBtn').onclick = createOffer;
-    $('copyOfferBtn').onclick = async () => note((await copy(offerUrl)) ? 'Скопировано.' : 'Не вышло скопировать.');
-    $('connectBtn').onclick = () => applyAnswer($('answerIn').value);
-    $('acceptBtn').onclick = () => answerOffer(incomingOfferCode);
-    $('copyAnswerBtn').onclick = async () => note((await copy(answerCode)) ? 'Скопировано.' : 'Не вышло скопировать.');
-    $('cancelBtn1').onclick = reset;
-    $('cancelBtn2').onclick = reset;
+    muteBtn.onclick = () => {
+      localMuted = !localMuted;
+      applyMute();
+    };
     $('hangupBtn').onclick = reset;
 
-    $('pasteIn').oninput = () => {
-      $('pasteGoBtn').classList.toggle('hidden', !$('pasteIn').value.trim());
-    };
-    $('pasteGoBtn').onclick = () => {
-      const val = $('pasteIn').value.trim();
-      if (!val) return;
-      answerOffer(val);
+    volRange.oninput = () => {
+      const v = Number(volRange.value);
+      volVal.textContent = Math.round(v * 100) + '%';
+      if (rxGain && audioCtx) rxGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
     };
 
-    $('muteBtn').onclick = () => {
-      if (!stream) return;
-      muted = !muted;
-      stream.getAudioTracks().forEach((t) => (t.enabled = !muted));
-      $('muteBtn').textContent = muted ? 'Микр. выкл' : 'Микр. вкл';
-      $('muteBtn').classList.toggle('muted', muted);
+    rxNoiseToggle.onchange = () => {
+      rxThreshBox.classList.toggle('hidden', !rxNoiseToggle.checked);
+      if (rxHighpass) rxHighpass.frequency.value = rxNoiseToggle.checked ? 115 : 20;
     };
 
-    // Автоматический вход по ссылке #o=...
-    if (location.hash.startsWith('#o=')) {
-      incomingOfferCode = location.hash;
+    rxThreshRange.oninput = () => {
+      rxThreshVal.textContent = rxThreshRange.value;
+    };
+
+    txNoiseToggle.onchange = () => {
+      if (txHighpass) txHighpass.frequency.value = txNoiseToggle.checked ? 120 : 20;
+    };
+
+    // Route hash on load
+    if (location.hash.startsWith('#r=')) {
+      roomId = location.hash.slice(3).trim();
       setStatus('Входящий звонок', 'wait');
-      show('incoming');
+      show('guest');
+    } else if (location.hash.startsWith('#o=')) {
+      $('manualIn').value = location.hash;
+      manualAnswer(location.hash);
     }
   </script>
 </body>
