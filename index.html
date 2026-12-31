@@ -893,7 +893,7 @@
         </div>
         <div class="meta-right">
           <span class="stats" id="stats"></span>
-          <span class="timer" id="timer">00:00</span>
+          <span class="timer" id="timer">00:00:00</span>
         </div>
       </header>
 
@@ -1284,10 +1284,14 @@
         }
       } catch {}
       const render = () => {
-        const s = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+        const total = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+        const hh = Math.floor(total / 3600);
+        const mm = Math.floor((total % 3600) / 60);
+        const ss = total % 60;
         timerEl.textContent =
-          String(Math.floor(s / 60)).padStart(2, '0') + ':' +
-          String(s % 60).padStart(2, '0');
+          String(hh).padStart(2, '0') + ':' +
+          String(mm).padStart(2, '0') + ':' +
+          String(ss).padStart(2, '0');
       };
       render();
       timerId = setInterval(render, 1000);
@@ -1296,7 +1300,7 @@
     function stopTimer() {
       clearInterval(timerId);
       timerId = null;
-      timerEl.textContent = '00:00';
+      timerEl.textContent = '00:00:00';
     }
 
     async function copy(text) {
@@ -2031,18 +2035,18 @@
         ctx.stroke();
       }
 
-      // 5. Main velvet pearl core with inner voice-driven glow
+      // 4. Main velvet pearl core with centered inner glow
       traceBlob(baseR, 0.88, 1.0, 0);
-      const fill = ctx.createRadialGradient(cx, cy - baseR * 0.34, baseR * 0.06, cx, cy, baseR * 1.12);
+      const fill = ctx.createRadialGradient(cx, cy, baseR * 0.05, cx, cy, baseR * 1.08);
       fill.addColorStop(0, `rgba(${Math.round(42 + state.smooth * 60)}, ${Math.round(30 + state.smooth * 40)}, ${Math.round(38 + state.smooth * 48)}, ${alphaMul})`);
       fill.addColorStop(0.65, `rgba(20, 15, 20, ${alphaMul})`);
       fill.addColorStop(1, `rgba(10, 9, 12, ${alphaMul})`);
       ctx.fillStyle = fill;
       ctx.fill();
 
-      // Inner pastel rim light when speaking
+      // Centered inner pastel glow when speaking
       if (state.smooth > 0.01 && !muted) {
-        const inner = ctx.createRadialGradient(cx, cy + baseR * 0.35, baseR * 0.1, cx, cy, baseR);
+        const inner = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseR);
         inner.addColorStop(0, `rgba(245, 184, 207, ${(state.smooth * 0.22).toFixed(3)})`);
         inner.addColorStop(1, 'rgba(245, 184, 207, 0)');
         ctx.fillStyle = inner;
