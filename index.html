@@ -1852,25 +1852,36 @@
       }
     }
 
-    async function hostRoom() {
+    async function hostRoom(reuseRoomId = '') {
       role = 'host';
+      peerHungUp = false;
       lastOfferAt = 0;
       makingOffer = false;
       iceRestartAttempts = 0;
       seenMsgIds.clear();
       pendingCandidates = [];
-      roomId = genRoom();
+      roomId = reuseRoomId || genRoom();
       roomUrl = location.origin + location.pathname + '#r=' + roomId;
+      history.replaceState(null, '', '#r=' + roomId);
+      try { sessionStorage.setItem('vcall_session', JSON.stringify({ roomId, role: 'host' })); } catch {}
       setStatus('Подключаю канал...', 'wait');
       note('');
       try {
         await setupMic();
         mqtt = await openMqtt('vcall/' + roomId, onSignal);
-        const copied = await copy(roomUrl);
-        renderQr(roomUrl);
-        show('hostWait');
-        setStatus('Жду собеседника', 'wait');
-        note(copied ? 'Ссылка в буфере.' : 'Нажми «Скопировать ссылку ещё раз».');
+        if (reuseRoomId) {
+          mqtt.publish({ t: 'host-back', from: myClientId });
+          show('hostWait');
+          renderQr(roomUrl);
+          setStatus('Возвращаюсь в звонок...', 'wait');
+          armConnectTimeout();
+        } else {
+          const copied = await copy(roomUrl);
+          renderQr(roomUrl);
+          show('hostWait');
+          setStatus('Жду собеседника', 'wait');
+          note(copied ? 'Ссылка в буфере.' : 'Нажми «Скопировать ссылку ещё раз».');
+        }
       } catch (e) {
         setStatus('Ошибка', 'err');
         note(e.message || 'Не удалось создать ссылку.');
@@ -1879,9 +1890,11 @@
 
     async function guestJoin() {
       role = 'guest';
+      peerHungUp = false;
       iceRestartAttempts = 0;
       seenMsgIds.clear();
       pendingCandidates = [];
+      try { sessionStorage.setItem('vcall_session', JSON.stringify({ roomId, role: 'guest' })); } catch {}
       $('guestAcceptBtn').disabled = true;
       setStatus('Подключаюсь...', 'wait');
       note('');
@@ -1917,9 +1930,11 @@
 
       if (role === 'host' && msg.t === 'join') {
         if (makingOffer) return;
-        if (pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected')) return;
         const now = Date.now();
-        if (now - lastOfferAt < 8000) return;
+        // Allow reconnect if guest refreshed the tab (different clientId) or connection is not active.
+        const isActive = pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected');
+        if (isActive && now - lastOfferAt < 8000) return;
+        if (!isActive && now - lastOfferAt < 4000) return;
         makingOffer = true;
         lastOfferAt = now;
         try {
@@ -1937,6 +1952,9 @@
         } finally {
           makingOffer = false;
         }
+      } else if (role === 'guest' && msg.t === 'host-back') {
+        // Host refreshed the tab and returned to the same room.
+        mqtt.publish({ t: 'join', from: myClientId });
       } else if (role === 'host' && msg.t === 'need-restart') {
         doIceRestart();
       } else if (role === 'guest' && msg.t === 'offer') {
@@ -2066,6 +2084,7 @@
     }
 
     function reset() {
+      try { sessionStorage.removeItem('vcall_session'); } catch {}
       if (wasConnected && !peerHungUp) {
         sendCtl({ t: 'bye' });
         if (mqtt) mqtt.publish({ t: 'bye', from: myClientId });
@@ -2119,7 +2138,7 @@
     }
 
     // --- UI Events ---
-    $('createRoomBtn').onclick = hostRoom;
+    $('createRoomBtn').onclick = () => hostRoom('');
     $('copyRoomBtn').onclick = async () => note((await copy(roomUrl)) ? 'Скопировано.' : 'Не вышло.');
     $('hostCancelBtn').onclick = reset;
     $('guestAcceptBtn').onclick = guestJoin;
@@ -2231,10 +2250,11 @@
 
     loadPrefs();
 
-    window.addEventListener('beforeunload', () => {
+    // Warn before accidental refresh/close during an active call; do not send 'bye' on refresh so peer stays ready to reconnect.
+    window.addEventListener('beforeunload', (e) => {
       if (wasConnected && !peerHungUp) {
-        sendCtl({ t: 'bye' });
-        if (mqtt) mqtt.publish({ t: 'bye', from: myClientId });
+        e.preventDefault();
+        e.returnValue = '';
       }
     });
 
@@ -2264,8 +2284,18 @@
 
     if (location.hash.startsWith('#r=')) {
       roomId = location.hash.slice(3).trim();
-      setStatus('Входящий звонок', 'wait');
-      show('guest');
+      let prev = null;
+      try { prev = JSON.parse(sessionStorage.getItem('vcall_session') || 'null'); } catch {}
+      if (prev && prev.roomId === roomId && prev.role === 'host') {
+        setStatus('Вкладка обновлена', 'wait');
+        $('guestAcceptBtn').textContent = 'Вернуться в звонок';
+        $('guestAcceptBtn').onclick = () => hostRoom(roomId);
+        show('guest');
+      } else {
+        setStatus(prev && prev.roomId === roomId ? 'Вкладка обновлена' : 'Входящий звонок', 'wait');
+        $('guestAcceptBtn').textContent = prev && prev.roomId === roomId ? 'Вернуться в звонок' : 'Принять';
+        show('guest');
+      }
     } else if (location.hash.startsWith('#o=')) {
       $('manualIn').value = location.hash;
       manualAnswer(location.hash);
