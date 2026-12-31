@@ -881,6 +881,9 @@
       left: 22px;
       bottom: 18px;
       z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 11px;
       font-weight: 400;
       letter-spacing: 0.03em;
@@ -893,6 +896,22 @@
     .easter:hover {
       opacity: 0.6;
       text-shadow: 0 0 14px rgba(245, 184, 207, 0.55);
+    }
+    .easter-heart {
+      display: inline-block;
+      font-size: 10px;
+      line-height: 1;
+      transform-origin: center;
+    }
+    .easter-heart.beat {
+      animation: softBeat 1.15s var(--ease) both;
+    }
+    @keyframes softBeat {
+      0% { transform: scale(1); }
+      18% { transform: scale(1.42); text-shadow: 0 0 14px var(--pink); }
+      36% { transform: scale(1.06); }
+      54% { transform: scale(1.3); text-shadow: 0 0 16px var(--pink); }
+      100% { transform: scale(1); }
     }
 
     /* Ambient snow & heart particles canvas */
@@ -1115,7 +1134,7 @@
     </div>
   </div>
 
-  <div class="easter" id="easterNote">Настенька я люблю тебя</div>
+  <div class="easter" id="easterNote">Настенька я люблю тебя <span class="easter-heart" id="easterHeart">♥</span></div>
 
   <!-- Anchor element keeps Chromium playing WebRTC remote voice stream inside AudioContext -->
   <audio id="remoteAudio" autoplay playsinline muted></audio>
@@ -2905,19 +2924,11 @@
         ctx.fill();
       };
 
-      const drawGracefulHeart = (x, y, size, rot, alpha, outline) => {
+      const drawBokehHeart = (x, y, size, rot, alpha) => {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(rot);
-        // Soft glow behind each heart
-        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 1.45);
-        glow.addColorStop(0, `rgba(245, 184, 207, ${(alpha * 0.32).toFixed(3)})`);
-        glow.addColorStop(1, 'rgba(245, 184, 207, 0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(0, 0, size * 1.45, 0, Math.PI * 2);
-        ctx.fill();
-
+        ctx.filter = 'blur(5px)';
         const s = size / 16;
         ctx.scale(s, s);
         ctx.beginPath();
@@ -2929,35 +2940,34 @@
         ctx.bezierCurveTo(5.5, -12, 9, -9.8, 9, -5.5);
         ctx.bezierCurveTo(9, -0.5, 1, 4.5, 0, 6);
         ctx.closePath();
-
-        if (outline) {
-          ctx.strokeStyle = `rgba(252, 232, 240, ${(alpha * 0.9).toFixed(3)})`;
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.88).toFixed(3)})`;
-          ctx.fill();
-        }
+        ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.42).toFixed(3)})`;
+        ctx.fill();
         ctx.restore();
       };
 
+      const easterHeart = $('easterHeart');
       easterNote.onclick = () => {
+        // Gentle double heartbeat on the small heart beside the text
+        easterHeart.classList.remove('beat');
+        void easterHeart.offsetWidth;
+        easterHeart.classList.add('beat');
+
+        // 4 large, soft out-of-focus bokeh hearts drifting up
         const rect = easterNote.getBoundingClientRect();
-        for (let i = 0; i < 11; i++) {
+        for (let i = 0; i < 4; i++) {
           hearts.push({
-            delay: i * 4,
-            x: rect.left + 10 + Math.random() * (rect.width - 20),
-            y: rect.top + 2,
-            vx: (Math.random() - 0.35) * 0.35,
-            vy: -(0.45 + Math.random() * 0.45),
-            swayAmp: 0.35 + Math.random() * 0.45,
-            swayFreq: 1.4 + Math.random() * 1.1,
+            delay: i * 14,
+            x: rect.left + 20 + Math.random() * (rect.width - 20),
+            y: rect.top - 4,
+            vx: (Math.random() - 0.35) * 0.22,
+            vy: -(0.32 + Math.random() * 0.24),
+            swayAmp: 0.25 + Math.random() * 0.25,
+            swayFreq: 0.9 + Math.random() * 0.6,
             phase: Math.random() * Math.PI * 2,
-            size: 9 + Math.random() * 8,
-            rot: (Math.random() - 0.5) * 0.25,
-            outline: i % 3 === 0,
+            size: 26 + Math.random() * 18,
+            rot: (Math.random() - 0.5) * 0.28,
             life: 0,
-            maxLife: 195 + Math.random() * 75,
+            maxLife: 240 + Math.random() * 70,
           });
         }
       };
@@ -2994,7 +3004,7 @@
           h.x += h.vx + Math.sin(t * h.swayFreq + h.phase) * h.swayAmp;
           h.y += h.vy * (0.65 + easeOut * 0.35);
           const tilt = h.rot + Math.sin(t * h.swayFreq + h.phase) * 0.14;
-          drawGracefulHeart(h.x, h.y, h.size * scale, tilt, alpha, h.outline);
+          drawBokehHeart(h.x, h.y, h.size * scale, tilt, alpha);
         }
 
         ctx.restore();
