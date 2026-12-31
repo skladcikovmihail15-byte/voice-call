@@ -359,28 +359,39 @@
     .btn-primary {
       border: 0;
       border-radius: 999px;
-      padding: 15px 34px;
+      padding: 15px 38px;
       font-family: inherit;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
-      background: var(--pink);
-      color: var(--bg);
+      letter-spacing: 0.01em;
+      background: rgba(245, 184, 207, 0.12);
+      color: var(--pink-bright);
+      box-shadow:
+        inset 0 0 0 1px rgba(245, 184, 207, 0.32),
+        0 0 24px rgba(245, 184, 207, 0.06);
       cursor: pointer;
-      transition: transform 0.22s var(--ease), box-shadow 0.3s var(--ease), background 0.25s var(--ease), opacity 0.2s;
+      transition:
+        background 0.42s var(--ease),
+        box-shadow 0.42s var(--ease),
+        transform 0.32s var(--ease),
+        opacity 0.25s var(--ease);
     }
     .btn-primary:hover {
-      transform: translateY(-2px);
-      background: var(--pink-bright);
-      box-shadow: 0 12px 32px rgba(245, 184, 207, 0.24);
+      background: rgba(245, 184, 207, 0.2);
+      box-shadow:
+        inset 0 0 0 1px rgba(245, 184, 207, 0.56),
+        0 0 34px rgba(245, 184, 207, 0.16);
+      transform: translateY(-1px);
     }
     .btn-primary:active {
-      transform: translateY(0) scale(0.97);
+      transform: translateY(0) scale(0.975);
+      background: rgba(245, 184, 207, 0.25);
     }
     .btn-primary:disabled {
-      opacity: 0.4;
+      opacity: 0.35;
       cursor: not-allowed;
       transform: none;
-      box-shadow: none;
+      box-shadow: inset 0 0 0 1px rgba(245, 184, 207, 0.18);
     }
 
     .btn-ghost {
