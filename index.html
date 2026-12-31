@@ -135,12 +135,12 @@
       justify-content: center;
       gap: 22px;
       text-align: center;
-      animation: fadeSlide 0.5s var(--ease) both;
+      animation: fadeSlide 0.6s var(--ease) both;
     }
 
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(14px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(18px) scale(0.97); filter: blur(6px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
     }
 
     /* Home screen */
@@ -267,9 +267,16 @@
       gap: 10px;
       padding: 8px 12px;
       border-radius: 999px;
-      background: var(--bg-elev);
-      box-shadow: inset 0 0 0 1px var(--pink-faint), 0 16px 40px rgba(0, 0, 0, 0.65);
-      animation: fadeSlide 0.45s var(--ease) both;
+      background: rgba(14, 13, 17, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 0 0 1px var(--pink-faint), 0 18px 44px rgba(0, 0, 0, 0.72);
+      animation: dockIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes dockIn {
+      from { opacity: 0; transform: translateY(26px) scale(0.94); filter: blur(4px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
     }
 
     .dock-btn {
@@ -288,20 +295,22 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: background 0.25s var(--ease), color 0.25s var(--ease), transform 0.16s var(--ease);
+      transition: background 0.32s var(--ease), color 0.32s var(--ease), transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.32s var(--ease);
     }
 
     .dock-btn:hover {
       background: var(--pink-faint);
+      transform: translateY(-1px);
     }
 
     .dock-btn:active {
-      transform: scale(0.95);
+      transform: scale(0.94);
     }
 
     .dock-btn.active {
-      background: var(--pink);
-      color: var(--bg);
+      background: rgba(245, 184, 207, 0.2);
+      box-shadow: inset 0 0 0 1px rgba(245, 184, 207, 0.45);
+      color: var(--pink-bright);
     }
 
     .dock-btn.muted-on {
@@ -311,12 +320,15 @@
     }
 
     .dock-btn.end {
-      background: var(--pink);
-      color: var(--bg);
+      background: rgba(245, 184, 207, 0.16);
+      box-shadow: inset 0 0 0 1px rgba(245, 184, 207, 0.36);
+      color: var(--pink-bright);
       padding: 0 22px;
     }
     .dock-btn.end:hover {
-      background: var(--pink-bright);
+      background: var(--pink);
+      color: var(--bg);
+      box-shadow: 0 0 24px rgba(245, 184, 207, 0.28);
     }
 
     .unread-dot {
@@ -327,12 +339,13 @@
       height: 6px;
       border-radius: 50%;
       background: var(--pink);
-      box-shadow: 0 0 8px var(--pink);
+      box-shadow: 0 0 10px var(--pink);
       transform: scale(0);
-      transition: transform 0.3s var(--ease);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .unread-dot.show {
       transform: scale(1);
+      animation: breatheDot 1.8s ease-in-out infinite;
     }
 
     .dock-sep {
@@ -357,6 +370,8 @@
 
     /* Buttons (home / wait / guest) */
     .btn-primary {
+      position: relative;
+      overflow: hidden;
       border: 0;
       border-radius: 999px;
       padding: 15px 38px;
@@ -373,8 +388,23 @@
       transition:
         background 0.42s var(--ease),
         box-shadow 0.42s var(--ease),
-        transform 0.32s var(--ease),
+        transform 0.32s cubic-bezier(0.34, 1.4, 0.64, 1),
         opacity 0.25s var(--ease);
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 70%;
+      height: 100%;
+      background: linear-gradient(105deg, transparent 0%, rgba(252, 232, 240, 0.16) 50%, transparent 100%);
+      animation: btnShimmer 5.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes btnShimmer {
+      0%, 72% { left: -120%; }
+      100% { left: 160%; }
     }
     .btn-primary:hover {
       background: rgba(245, 184, 207, 0.2);
@@ -438,10 +468,15 @@
       padding: 12px;
       border-radius: 22px;
       background: var(--pink-bright);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 32px rgba(245, 184, 207, 0.14);
       display: flex;
       align-items: center;
       justify-content: center;
+      animation: qrReveal 0.65s var(--ease) both;
+    }
+    @keyframes qrReveal {
+      from { opacity: 0; transform: scale(0.9); filter: blur(6px); }
+      to { opacity: 1; transform: scale(1); filter: blur(0); }
     }
     .qr-box svg { width: 100%; height: 100%; display: block; }
 
@@ -772,31 +807,52 @@
     }
     .chat-send:active { transform: scale(0.9); }
 
-    /* Settings sheet (floating above dock) */
+    /* Settings sheet (floating above dock with frosted blur + staggered items) */
     .settings-sheet {
       position: fixed;
       bottom: 92px;
       left: 50%;
-      transform: translateX(-50%) translateY(14px) scale(0.97);
+      transform: translateX(-50%) translateY(18px) scale(0.95);
       width: min(360px, calc(100vw - 32px));
-      background: var(--bg-elev);
-      box-shadow: inset 0 0 0 1px var(--pink-faint), 0 24px 60px rgba(0, 0, 0, 0.78);
-      border-radius: 22px;
-      padding: 18px 20px;
+      background: rgba(14, 13, 17, 0.9);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: inset 0 0 0 1px var(--pink-faint), 0 28px 70px rgba(0, 0, 0, 0.82);
+      border-radius: 24px;
+      padding: 20px 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
       opacity: 0;
+      filter: blur(6px);
       pointer-events: none;
       z-index: 20;
-      transition: opacity 0.3s var(--ease), transform 0.35s var(--ease);
+      transition: opacity 0.36s var(--ease), transform 0.44s var(--ease), filter 0.36s var(--ease);
     }
 
     .settings-sheet.open {
       opacity: 1;
+      filter: blur(0);
       transform: translateX(-50%) translateY(0) scale(1);
       pointer-events: auto;
     }
+
+    .settings-sheet > * {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.38s var(--ease), transform 0.42s var(--ease);
+    }
+    .settings-sheet.open > * {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .settings-sheet.open > *:nth-child(2) { transition-delay: 0.04s; }
+    .settings-sheet.open > *:nth-child(3) { transition-delay: 0.08s; }
+    .settings-sheet.open > *:nth-child(4) { transition-delay: 0.12s; }
+    .settings-sheet.open > *:nth-child(5) { transition-delay: 0.16s; }
+    .settings-sheet.open > *:nth-child(6) { transition-delay: 0.2s; }
+    .settings-sheet.open > *:nth-child(7) { transition-delay: 0.24s; }
+    .settings-sheet.open > *:nth-child(8) { transition-delay: 0.28s; }
 
     .sheet-title {
       font-size: 13px;
@@ -840,10 +896,11 @@
       height: 14px;
       border-radius: 50%;
       background: var(--pink);
-      transition: transform 0.26s var(--ease), background 0.2s;
+      transition: transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1), background 0.25s;
     }
     .switch:checked {
       background: var(--pink);
+      box-shadow: 0 0 12px rgba(245, 184, 207, 0.35);
     }
     .switch:checked::after {
       transform: translateX(16px);
@@ -1118,11 +1175,6 @@
       <input type="range" id="rxThreshRange" min="0" max="60" step="2" value="14" style="width:100%;" />
     </div>
 
-    <label class="toggle-row">
-      <span>Снег</span>
-      <input type="checkbox" class="switch" id="festiveToggle" checked />
-    </label>
-
     <div>
       <div class="field-label"><span>Микрофон</span></div>
       <select id="micSelect"></select>
@@ -1185,7 +1237,6 @@
     const rxThreshRange = $('rxThreshRange');
     const rxThreshVal = $('rxThreshVal');
     const txNoiseToggle = $('txNoiseToggle');
-    const festiveToggle = $('festiveToggle');
     const fxCanvas = $('fxCanvas');
     const easterNote = $('easterNote');
     const rxAiTag = $('rxAiTag');
@@ -1300,7 +1351,6 @@
           rxThreshVal.textContent = String(p.rxThresh);
         }
         if (typeof p.txNoise === 'boolean') txNoiseToggle.checked = p.txNoise;
-        if (typeof p.festive === 'boolean') festiveToggle.checked = p.festive;
         if (typeof p.mic === 'string') savedMicId = p.mic;
         if (typeof p.spk === 'string') savedSpkId = p.spk;
         if (typeof p.name === 'string') {
@@ -1318,7 +1368,6 @@
           rxNoise: rxNoiseToggle.checked,
           rxThresh: Number(rxThreshRange.value),
           txNoise: txNoiseToggle.checked,
-          festive: festiveToggle.checked,
           mic: micSelect.value || savedMicId,
           spk: spkSelect.value || savedSpkId,
           name: nameInput.value.trim().slice(0, 16),
@@ -2859,7 +2908,6 @@
     rxNoiseToggle.onchange = () => { wireRxGraph(); savePrefs(); };
     rxThreshRange.oninput = () => { rxThreshVal.textContent = rxThreshRange.value; savePrefs(); };
     txNoiseToggle.onchange = () => { wireTxGraph(); savePrefs(); };
-    festiveToggle.onchange = () => savePrefs();
 
     // --- Snowflakes + graceful easter-egg hearts ---
     (function initFestive() {
@@ -3175,17 +3223,15 @@
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, W, H);
 
-        if (festiveToggle.checked) {
-          for (const f of flakes) {
-            f.y += f.vy * 60 * dt;
-            f.x += (f.vx + Math.sin(t * f.sway + f.phase) * 0.28) * 60 * dt;
-            f.rot += f.vrot * 60 * dt;
-            if (f.y > H + 12) { f.y = -12; f.x = Math.random() * W; }
-            if (f.x > W + 12) f.x = -12;
-            else if (f.x < -12) f.x = W + 12;
-            if (f.crystal) drawCrystalFlake(f.x, f.y, f.r, f.rot, f.a);
-            else drawBokehFlake(f.x, f.y, f.r, f.a);
-          }
+        for (const f of flakes) {
+          f.y += f.vy * 60 * dt;
+          f.x += (f.vx + Math.sin(t * f.sway + f.phase) * 0.28) * 60 * dt;
+          f.rot += f.vrot * 60 * dt;
+          if (f.y > H + 12) { f.y = -12; f.x = Math.random() * W; }
+          if (f.x > W + 12) f.x = -12;
+          else if (f.x < -12) f.x = W + 12;
+          if (f.crystal) drawCrystalFlake(f.x, f.y, f.r, f.rot, f.a);
+          else drawBokehFlake(f.x, f.y, f.r, f.a);
         }
 
         for (let i = hearts.length - 1; i >= 0; i--) {
