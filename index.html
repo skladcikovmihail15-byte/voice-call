@@ -196,36 +196,26 @@
       50% { transform: scale(1.026); }
     }
 
-    /* Ultra-smooth multi-layered aura with separate core (--lvl) and trailing halo (--trail) */
+    /* Clean, velvet voice orb: zero target-like rings in silence, soft silk glow when speaking */
     .orb-aura-outer {
       position: absolute;
-      inset: -12px;
+      inset: 10px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(245, 184, 207, 0.24) 0%, rgba(245, 184, 207, 0.07) 48%, transparent 72%);
-      transform: scale(calc(0.84 + var(--trail) * 0.7));
-      opacity: calc(0.14 + var(--trail) * 0.86);
+      background: radial-gradient(circle, rgba(245, 184, 207, 0.34) 0%, rgba(245, 184, 207, 0.12) 45%, transparent 72%);
+      filter: blur(18px);
+      transform: scale(calc(0.88 + var(--trail) * 0.68));
+      opacity: calc(var(--trail) * 0.95);
       will-change: transform, opacity;
       pointer-events: none;
     }
 
     .orb-aura-ring {
       position: absolute;
-      inset: 16px;
+      inset: 38px;
       border-radius: 50%;
-      border: 1px solid rgba(245, 184, 207, 0.36);
-      transform: scale(calc(0.94 + var(--trail) * 0.4));
-      opacity: calc(0.08 + var(--trail) * 0.7);
-      will-change: transform, opacity;
-      pointer-events: none;
-    }
-
-    .orb-aura-ring-2 {
-      position: absolute;
-      inset: 26px;
-      border-radius: 50%;
-      border: 1px solid rgba(245, 184, 207, 0.5);
-      transform: scale(calc(0.96 + var(--lvl) * 0.24));
-      opacity: calc(0.1 + var(--lvl) * 0.65);
+      box-shadow: 0 0 0 1px rgba(245, 184, 207, 0.42);
+      transform: scale(calc(1 + var(--trail) * 0.44));
+      opacity: calc(var(--trail) * 0.55);
       will-change: transform, opacity;
       pointer-events: none;
     }
@@ -235,15 +225,17 @@
       width: 128px;
       height: 128px;
       border-radius: 50%;
-      padding: 0 12px;
-      background: radial-gradient(circle at 35% 30%, #241b22 0%, #0d0b0f 75%);
+      padding: 0 14px;
+      background: radial-gradient(circle at 50% 28%, #1d161d 0%, #0e0c10 78%);
       box-shadow:
-        inset 0 0 0 1px rgba(245, 184, 207, calc(0.22 + var(--lvl) * 0.55)),
-        0 0 calc(20px + var(--trail) * 40px) rgba(245, 184, 207, calc(0.06 + var(--trail) * 0.28));
+        inset 0 1px 0 rgba(252, 232, 240, calc(0.1 + var(--lvl) * 0.2)),
+        inset 0 0 0 1px rgba(245, 184, 207, calc(0.16 + var(--lvl) * 0.44)),
+        0 10px 30px rgba(0, 0, 0, 0.55),
+        0 0 calc(26px * var(--trail)) rgba(245, 184, 207, calc(var(--trail) * 0.26));
       display: flex;
       align-items: center;
       justify-content: center;
-      transform: scale(calc(1 + var(--lvl) * 0.055));
+      transform: scale(calc(1 + var(--lvl) * 0.048));
       will-change: transform;
       transition: opacity 0.45s var(--ease);
       user-select: none;
@@ -285,8 +277,7 @@
     }
 
     .orb-unit.is-muted .orb-aura-outer,
-    .orb-unit.is-muted .orb-aura-ring,
-    .orb-unit.is-muted .orb-aura-ring-2 {
+    .orb-unit.is-muted .orb-aura-ring {
       opacity: 0 !important;
       transition: opacity 0.4s var(--ease);
     }
@@ -740,6 +731,27 @@
     }
     .chat-msg.me .chat-meta { color: rgba(6, 6, 8, 0.56); }
 
+    .typing-bubble {
+      align-self: flex-start;
+      padding: 10px 14px;
+      border-radius: 17px 17px 17px 6px;
+      background: #17131a;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      animation: tgInLeft 0.28s var(--ease) both;
+    }
+    .typing-bubble i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--pink);
+      display: block;
+      animation: tgBounce 1.1s ease-in-out infinite;
+    }
+    .typing-bubble i:nth-child(2) { animation-delay: 0.16s; }
+    .typing-bubble i:nth-child(3) { animation-delay: 0.32s; }
+
     .chat-form {
       padding: 12px 14px 16px;
       border-top: 1px solid var(--pink-faint);
@@ -994,7 +1006,6 @@
               <div class="orb-stage">
                 <div class="orb-aura-outer"></div>
                 <div class="orb-aura-ring"></div>
-                <div class="orb-aura-ring-2"></div>
                 <div class="orb-core" id="localCore" title="Нажми для выключения микрофона">
                   <span class="orb-label" id="localNameEl">Вы</span>
                   <span class="orb-slash"></span>
@@ -1007,7 +1018,6 @@
               <div class="orb-stage">
                 <div class="orb-aura-outer"></div>
                 <div class="orb-aura-ring"></div>
-                <div class="orb-aura-ring-2"></div>
                 <div class="orb-core">
                   <span class="orb-label" id="remoteNameEl">Собеседник</span>
                   <span class="orb-slash"></span>
@@ -1053,8 +1063,9 @@
         <button class="btn-link" id="chatCloseBtn">Скрыть</button>
       </div>
       <div class="chat-log" id="chatLog">
-        <div class="chat-spacer" id="chatSpacer"></div>
+        <div class="chat-spacer hidden" id="chatSpacer"></div>
         <div class="chat-empty" id="chatEmpty">Напиши первое сообщение</div>
+        <div class="typing-bubble hidden" id="typingBubble"><i></i><i></i><i></i></div>
       </div>
       <form class="chat-form" id="chatForm">
         <div class="chat-pill">
@@ -1175,6 +1186,7 @@
     const chatIn = $('chatIn');
     const chatSendBtn = $('chatSendBtn');
     const typingInd = $('typingInd');
+    const typingBubble = $('typingBubble');
     const settingsSheet = $('settingsSheet');
     const settingsToggleBtn = $('settingsToggleBtn');
     const roomQr = $('roomQr');
@@ -1379,9 +1391,22 @@
     let typingHideTimer = null;
     let lastTypingSentAt = 0;
 
+    function setRemoteTyping(showIt) {
+      clearTimeout(typingHideTimer);
+      typingInd.classList.toggle('show', showIt);
+      typingBubble.classList.toggle('hidden', !showIt);
+      if (showIt) {
+        chatSpacer.classList.remove('hidden');
+        chatLog.appendChild(typingBubble);
+        chatLog.scrollTo({ top: chatLog.scrollHeight, behavior: 'smooth' });
+        typingHideTimer = setTimeout(() => setRemoteTyping(false), 2600);
+      }
+    }
+
     // --- Chat (Telegram-style bottom-aligned, grouped bubbles, inline time + checks) ---
     function appendChat(text, isMe) {
       chatEmpty.classList.add('hidden');
+      chatSpacer.classList.remove('hidden');
       const box = document.createElement('div');
       box.className = 'chat-msg' + (isMe ? ' me' : '');
       if (lastChatEl && lastChatMe === isMe) {
@@ -1411,13 +1436,13 @@
       meta.textContent = isMe ? `${timeStr} ✓✓` : timeStr;
       box.appendChild(meta);
 
-      chatLog.appendChild(box);
+      chatLog.insertBefore(box, typingBubble);
       chatLog.scrollTo({ top: chatLog.scrollHeight, behavior: 'smooth' });
       lastChatMe = isMe;
       lastChatEl = box;
 
       if (!isMe) {
-        typingInd.classList.remove('show');
+        setRemoteTyping(false);
         if (chatDrawer.classList.contains('closed')) unreadDot.classList.add('show');
       }
     }
@@ -2039,9 +2064,7 @@
               appendChat(data.text, false);
               playTone([620], 0.08, 0.16);
             } else if (data.t === 'typing') {
-              typingInd.classList.add('show');
-              clearTimeout(typingHideTimer);
-              typingHideTimer = setTimeout(() => typingInd.classList.remove('show'), 2200);
+              setRemoteTyping(data.on !== false);
             } else if (data.t === 'ext-sync') {
               window.postMessage({ source: 'vcall-page', type: 'ext-sync', payload: data.payload }, '*');
             }
@@ -2502,12 +2525,14 @@
       $('guestAcceptBtn').textContent = 'Принять';
       $('guestAcceptBtn').onclick = guestJoin;
       chatLog.innerHTML = '';
+      chatSpacer.classList.add('hidden');
       chatLog.appendChild(chatSpacer);
       chatLog.appendChild(chatEmpty);
+      chatLog.appendChild(typingBubble);
       chatEmpty.classList.remove('hidden');
       lastChatMe = null;
       lastChatEl = null;
-      typingInd.classList.remove('show');
+      setRemoteTyping(false);
       unreadDot.classList.remove('show');
       chatIn.value = '';
       chatSendBtn.classList.remove('ready');
@@ -2586,9 +2611,12 @@
       const hasText = Boolean(chatIn.value.trim());
       chatSendBtn.classList.toggle('ready', hasText);
       const now = Date.now();
-      if (hasText && now - lastTypingSentAt > 1200) {
+      if (hasText && now - lastTypingSentAt > 900) {
         lastTypingSentAt = now;
-        sendCtl({ t: 'typing' });
+        sendCtl({ t: 'typing', on: true });
+      } else if (!hasText) {
+        lastTypingSentAt = 0;
+        sendCtl({ t: 'typing', on: false });
       }
     };
 
@@ -2599,6 +2627,7 @@
       if (sendCtl({ t: 'chat', text })) {
         appendChat(text, true);
         chatIn.value = '';
+        lastTypingSentAt = 0;
         chatSendBtn.classList.remove('ready');
       } else {
         note('Чат доступен после соединения.');
