@@ -1300,9 +1300,10 @@
             const msg = Object.assign({ id: Math.random().toString(36).slice(2, 10) }, data);
             const body = concatBytes([encStr(topic), new TextEncoder().encode(JSON.stringify(msg))]);
             const pkt = mqttPacket(0x30, body);
-            // Keep recent packets so a slower broker receives them once subscribed.
-            outbox.push(pkt);
-            if (outbox.length > 12) outbox.shift();
+            if (data.t !== 'ice') {
+              outbox.push(pkt);
+              if (outbox.length > 6) outbox.shift();
+            }
             slots.forEach((slot) => {
               if (slot.ready) sendRaw(slot, pkt);
             });
@@ -1671,6 +1672,7 @@
         const offer = await pc.createOffer({ iceRestart: true, offerToReceiveAudio: true });
         offer.sdp = tuneOpus(offer.sdp);
         await pc.setLocalDescription(offer);
+        await waitIce(pc, 1200);
         mqtt.publish({ t: 'offer', restart: true, from: myClientId, sdp: await encode(pc.localDescription) });
         armConnectTimeout();
       } catch {}
@@ -1678,7 +1680,6 @@
 
     function createPc(isHost) {
       if (pc) pc.close();
-      pendingCandidates = [];
       remoteVoiceTrackId = null;
       pc = new RTCPeerConnection(ICE);
       if (isHost) bindDataChannel(pc.createDataChannel('ctl'));
@@ -1793,6 +1794,7 @@
       makingOffer = false;
       iceRestartAttempts = 0;
       seenMsgIds.clear();
+      pendingCandidates = [];
       roomId = genRoom();
       roomUrl = location.origin + location.pathname + '#r=' + roomId;
       setStatus('Подключаю канал...', 'wait');
@@ -1814,6 +1816,7 @@
       role = 'guest';
       iceRestartAttempts = 0;
       seenMsgIds.clear();
+      pendingCandidates = [];
       $('guestAcceptBtn').disabled = true;
       setStatus('Подключаюсь...', 'wait');
       note('');
@@ -1858,6 +1861,7 @@
           const offer = await peer.createOffer({ offerToReceiveAudio: true });
           offer.sdp = tuneOpus(offer.sdp);
           await peer.setLocalDescription(offer);
+          await waitIce(peer, 1200);
           mqtt.publish({ t: 'offer', from: myClientId, sdp: await encode(peer.localDescription) });
           note('Жду ответ...');
           armConnectTimeout();
@@ -1881,6 +1885,7 @@
           const answer = await peer.createAnswer();
           answer.sdp = tuneOpus(answer.sdp);
           await peer.setLocalDescription(answer);
+          await waitIce(peer, 1200);
           mqtt.publish({ t: 'answer', from: myClientId, sdp: await encode(peer.localDescription) });
           note('Ответ отправлен, соединяю...');
           armConnectTimeout();
@@ -1892,6 +1897,7 @@
           const answer = await peer.createAnswer();
           answer.sdp = tuneOpus(answer.sdp);
           await peer.setLocalDescription(answer);
+          await waitIce(peer, 1200);
           mqtt.publish({ t: 'answer', from: myClientId, sdp: await encode(peer.localDescription) });
           note('Ответ отправлен, соединяю...');
           armConnectTimeout();
