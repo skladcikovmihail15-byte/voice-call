@@ -894,49 +894,39 @@
       z-index: 4;
     }
 
-    /* Subtle top pastel-pink garland */
+    /* Elegant draped SVG garland along the top edge */
     .garland {
       position: fixed;
       top: 0;
       left: 0;
-      right: 0;
-      height: 22px;
-      display: flex;
-      justify-content: space-around;
-      align-items: flex-start;
-      padding: 0 4%;
+      width: 100vw;
+      height: 54px;
       pointer-events: none;
       z-index: 4;
-      border-top: 1px solid rgba(245, 184, 207, 0.08);
-      transition: opacity 0.6s var(--ease);
+      transition: opacity 0.7s var(--ease);
     }
     .garland.off {
       opacity: 0;
     }
-    .garland i {
-      position: relative;
+    .garland svg {
+      width: 100%;
+      height: 100%;
       display: block;
-      width: 4px;
-      height: 4px;
-      margin-top: 7px;
-      border-radius: 50%;
-      background: var(--pink);
-      box-shadow: 0 0 10px rgba(245, 184, 207, 0.8), 0 0 22px rgba(245, 184, 207, 0.35);
-      animation: bulbGlow var(--d, 3.6s) ease-in-out var(--dl, 0s) infinite;
+      overflow: visible;
     }
-    .garland i::before {
-      content: '';
-      position: absolute;
-      bottom: 100%;
-      left: 50%;
-      width: 1px;
-      height: 7px;
-      background: rgba(245, 184, 207, 0.16);
-      transform: translateX(-50%);
+    .g-wire {
+      fill: none;
+      stroke: rgba(245, 184, 207, 0.16);
+      stroke-width: 1;
+    }
+    .g-bulb {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: bulbGlow var(--d, 4.4s) ease-in-out var(--dl, 0s) infinite;
     }
     @keyframes bulbGlow {
-      0%, 100% { opacity: 0.2; transform: scale(0.85); }
-      50% { opacity: 0.9; transform: scale(1.15); }
+      0%, 100% { opacity: 0.28; transform: scale(0.88); }
+      50% { opacity: 0.96; transform: scale(1.12); }
     }
 
     @media (max-width: 760px) {
@@ -2881,14 +2871,69 @@
       savePrefs();
     };
 
-    // --- Festive snow + top garland + easter-egg hearts ---
+    // --- Festive snowflakes + draped SVG garland + graceful easter-egg hearts ---
     (function initFestive() {
-      for (let i = 0; i < 14; i++) {
-        const bulb = document.createElement('i');
-        bulb.style.setProperty('--d', (2.8 + (i * 0.37) % 2.4).toFixed(2) + 's');
-        bulb.style.setProperty('--dl', (-((i * 0.73) % 3.5)).toFixed(2) + 's');
-        garland.appendChild(bulb);
+      // Build graceful draped garland with soft teardrop bulbs
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 1200 54');
+      svg.setAttribute('preserveAspectRatio', 'none');
+
+      const defs = document.createElementNS(ns, 'defs');
+      defs.innerHTML =
+        '<radialGradient id="bGlow" cx="50%" cy="50%" r="50%">' +
+          '<stop offset="0%" stop-color="#fce8f0" stop-opacity="0.95"/>' +
+          '<stop offset="35%" stop-color="#f5b8cf" stop-opacity="0.45"/>' +
+          '<stop offset="100%" stop-color="#f5b8cf" stop-opacity="0"/>' +
+        '</radialGradient>';
+      svg.appendChild(defs);
+
+      const spans = 6;
+      const spanW = 1200 / spans;
+      let d = 'M 0 0';
+      const bulbs = [];
+      for (let s = 0; s < spans; s++) {
+        const x0 = s * spanW;
+        const x1 = x0 + spanW;
+        const xm = (x0 + x1) / 2;
+        const sag = 24 + (s % 2) * 5;
+        d += ` Q ${xm} ${sag * 2} ${x1} 0`;
+        // Place 3 bulbs along each quadratic arc
+        [0.24, 0.5, 0.76].forEach((u, bi) => {
+          const bx = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * xm + u * u * x1;
+          const by = 2 * (1 - u) * u * (sag * 2);
+          bulbs.push({ x: bx, y: by, idx: s * 3 + bi });
+        });
       }
+      const wire = document.createElementNS(ns, 'path');
+      wire.setAttribute('d', d);
+      wire.setAttribute('class', 'g-wire');
+      svg.appendChild(wire);
+
+      bulbs.forEach(({ x, y, idx }) => {
+        const g = document.createElementNS(ns, 'g');
+        g.setAttribute('class', 'g-bulb');
+        g.style.setProperty('--d', (3.8 + (idx * 0.41) % 2.6).toFixed(2) + 's');
+        g.style.setProperty('--dl', (-((idx * 0.87) % 4.5)).toFixed(2) + 's');
+
+        const halo = document.createElementNS(ns, 'circle');
+        halo.setAttribute('cx', x.toFixed(1));
+        halo.setAttribute('cy', (y + 5).toFixed(1));
+        halo.setAttribute('r', '13');
+        halo.setAttribute('fill', 'url(#bGlow)');
+
+        const drop = document.createElementNS(ns, 'ellipse');
+        drop.setAttribute('cx', x.toFixed(1));
+        drop.setAttribute('cy', (y + 5).toFixed(1));
+        drop.setAttribute('rx', '2.1');
+        drop.setAttribute('ry', '3.3');
+        drop.setAttribute('fill', '#fce8f0');
+
+        g.appendChild(halo);
+        g.appendChild(drop);
+        svg.appendChild(g);
+      });
+      garland.appendChild(svg);
 
       const ctx = fxCanvas.getContext('2d');
       let W = 0, H = 0, dpr = 1;
@@ -2902,46 +2947,108 @@
       resize();
       window.addEventListener('resize', resize);
 
-      const flakes = Array.from({ length: 34 }, () => ({
+      // Mix of distant soft bokeh snowflakes and delicate rotating 6-point crystal flakes
+      const flakes = Array.from({ length: 32 }, (_, i) => ({
+        crystal: i < 14,
         x: Math.random() * W,
         y: Math.random() * H,
-        r: 0.9 + Math.random() * 1.6,
-        vy: 0.16 + Math.random() * 0.36,
-        sway: 0.25 + Math.random() * 0.45,
+        r: i < 14 ? (3.6 + Math.random() * 3.4) : (2.2 + Math.random() * 3.0),
+        vy: i < 14 ? (0.28 + Math.random() * 0.34) : (0.14 + Math.random() * 0.24),
+        vx: 0.08 + Math.random() * 0.14,
+        sway: 0.35 + Math.random() * 0.45,
         phase: Math.random() * Math.PI * 2,
-        a: 0.08 + Math.random() * 0.24,
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 0.008,
+        a: i < 14 ? (0.16 + Math.random() * 0.22) : (0.08 + Math.random() * 0.14),
       }));
       const hearts = [];
 
-      const drawHeart = (x, y, s, rot, alpha) => {
+      const drawCrystalFlake = (x, y, r, rot, alpha) => {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(rot);
+        ctx.strokeStyle = `rgba(252, 232, 240, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 0.85;
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 6; k++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -r);
+          // Delicate side branches
+          ctx.moveTo(0, -r * 0.58);
+          ctx.lineTo(-r * 0.24, -r * 0.82);
+          ctx.moveTo(0, -r * 0.58);
+          ctx.lineTo(r * 0.24, -r * 0.82);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      const drawBokehFlake = (x, y, r, alpha) => {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(252, 232, 240, ${alpha.toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(245, 184, 207, ${(alpha * 0.45).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(245, 184, 207, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const drawGracefulHeart = (x, y, size, rot, alpha, outline) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        // Soft glow behind each heart
+        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 1.45);
+        glow.addColorStop(0, `rgba(245, 184, 207, ${(alpha * 0.32).toFixed(3)})`);
+        glow.addColorStop(1, 'rgba(245, 184, 207, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        const s = size / 16;
         ctx.scale(s, s);
         ctx.beginPath();
-        ctx.moveTo(0, 0.3);
-        ctx.bezierCurveTo(0, 0, -0.5, -0.25, -0.5, -0.55);
-        ctx.bezierCurveTo(-0.5, -0.9, -0.1, -0.95, 0, -0.65);
-        ctx.bezierCurveTo(0.1, -0.95, 0.5, -0.9, 0.5, -0.55);
-        ctx.bezierCurveTo(0.5, -0.25, 0, 0, 0, 0.3);
-        ctx.fillStyle = `rgba(245, 184, 207, ${alpha.toFixed(3)})`;
-        ctx.fill();
+        ctx.moveTo(0, 6);
+        ctx.bezierCurveTo(-1, 4.5, -9, -0.5, -9, -5.5);
+        ctx.bezierCurveTo(-9, -9.8, -5.5, -12, -2.5, -12);
+        ctx.bezierCurveTo(-0.7, -12, 0, -10.4, 0, -9.2);
+        ctx.bezierCurveTo(0, -10.4, 0.7, -12, 2.5, -12);
+        ctx.bezierCurveTo(5.5, -12, 9, -9.8, 9, -5.5);
+        ctx.bezierCurveTo(9, -0.5, 1, 4.5, 0, 6);
+        ctx.closePath();
+
+        if (outline) {
+          ctx.strokeStyle = `rgba(252, 232, 240, ${(alpha * 0.9).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.88).toFixed(3)})`;
+          ctx.fill();
+        }
         ctx.restore();
       };
 
       easterNote.onclick = () => {
         const rect = easterNote.getBoundingClientRect();
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0; i < 11; i++) {
           hearts.push({
-            x: rect.left + Math.random() * rect.width,
-            y: rect.top + 4,
-            vx: (Math.random() - 0.5) * 1.1,
-            vy: -(0.85 + Math.random() * 1.25),
-            size: 7 + Math.random() * 7,
-            rot: (Math.random() - 0.5) * 0.5,
-            vrot: (Math.random() - 0.5) * 0.02,
+            delay: i * 4,
+            x: rect.left + 10 + Math.random() * (rect.width - 20),
+            y: rect.top + 2,
+            vx: (Math.random() - 0.35) * 0.35,
+            vy: -(0.45 + Math.random() * 0.45),
+            swayAmp: 0.35 + Math.random() * 0.45,
+            swayFreq: 1.4 + Math.random() * 1.1,
+            phase: Math.random() * Math.PI * 2,
+            size: 9 + Math.random() * 8,
+            rot: (Math.random() - 0.5) * 0.25,
+            outline: i % 3 === 0,
             life: 0,
-            maxLife: 110 + Math.random() * 55,
+            maxLife: 195 + Math.random() * 75,
           });
         }
       };
@@ -2955,27 +3062,30 @@
         if (festiveToggle.checked) {
           for (const f of flakes) {
             f.y += f.vy;
-            f.x += Math.sin(t * f.sway + f.phase) * 0.25;
-            if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
-            if (f.x < -6) f.x = W + 6;
-            else if (f.x > W + 6) f.x = -6;
-            ctx.beginPath();
-            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(252, 232, 240, ${f.a.toFixed(3)})`;
-            ctx.fill();
+            f.x += f.vx + Math.sin(t * f.sway + f.phase) * 0.28;
+            f.rot += f.vrot;
+            if (f.y > H + 12) { f.y = -12; f.x = Math.random() * W; }
+            if (f.x > W + 12) f.x = -12;
+            else if (f.x < -12) f.x = W + 12;
+            if (f.crystal) drawCrystalFlake(f.x, f.y, f.r, f.rot, f.a);
+            else drawBokehFlake(f.x, f.y, f.r, f.a);
           }
         }
 
         for (let i = hearts.length - 1; i >= 0; i--) {
           const h = hearts[i];
+          if (h.delay > 0) { h.delay--; continue; }
           h.life++;
           if (h.life >= h.maxLife) { hearts.splice(i, 1); continue; }
           const p = h.life / h.maxLife;
-          h.x += h.vx + Math.sin(t * 2.5 + i) * 0.22;
-          h.y += h.vy * (1 - p * 0.35);
-          h.rot += h.vrot;
-          const alpha = Math.sin(Math.min(1, p * 4) * Math.PI * 0.5) * (1 - p) * 0.78;
-          drawHeart(h.x, h.y, h.size, h.rot, alpha);
+          const easeIn = Math.min(1, p * 5);
+          const easeOut = Math.pow(1 - p, 1.6);
+          const alpha = easeIn * easeOut * 0.9;
+          const scale = 0.55 + Math.sin(Math.min(1, p * 3.5) * Math.PI * 0.5) * 0.45;
+          h.x += h.vx + Math.sin(t * h.swayFreq + h.phase) * h.swayAmp;
+          h.y += h.vy * (0.65 + easeOut * 0.35);
+          const tilt = h.rot + Math.sin(t * h.swayFreq + h.phase) * 0.14;
+          drawGracefulHeart(h.x, h.y, h.size * scale, tilt, alpha, h.outline);
         }
 
         ctx.restore();
