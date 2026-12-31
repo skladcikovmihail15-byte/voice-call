@@ -484,6 +484,7 @@
     let iceRestartTimer = null;
     let connectTimeout = null;
     let lastOfferAt = 0;
+    let makingOffer = false;
     let iceRestartAttempts = 0;
     let seenMsgIds = new Set();
     let manualOfferUrl = '';
@@ -1141,6 +1142,8 @@
           show('call');
           startTimer();
           startStats();
+        } else if (st === 'connecting' || ist === 'checking') {
+          setStatus('Соединяю...', 'wait');
         } else if (st === 'disconnected' || ist === 'disconnected') {
           setStatus('Потеря связи...', 'wait');
           if (!iceRestartTimer && mqtt) {
@@ -1169,7 +1172,7 @@
       return pc;
     }
 
-    function waitIce(peer, ms = 5000) {
+    function waitIce(peer, ms = 2500) {
       if (peer.iceGatheringState === 'complete') return Promise.resolve();
       return new Promise((resolve) => {
         const done = () => {
@@ -1194,6 +1197,7 @@
     async function hostRoom() {
       role = 'host';
       lastOfferAt = 0;
+      makingOffer = false;
       iceRestartAttempts = 0;
       seenMsgIds.clear();
       roomId = genRoom();
@@ -1226,7 +1230,7 @@
         const sendJoin = () => mqtt && mqtt.publish({ t: 'join', from: myClientId });
         sendJoin();
         clearInterval(joinRetryId);
-        joinRetryId = setInterval(sendJoin, 2500);
+        joinRetryId = setInterval(sendJoin, 4000);
         armConnectTimeout();
         setStatus('Соединяю...', 'wait');
       } catch (e) {
@@ -1238,17 +1242,25 @@
 
     async function onSignal(msg) {
       if (role === 'host' && msg.t === 'join') {
-        if (pc && pc.connectionState === 'connected') return;
+        if (makingOffer) return;
+        if (pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected')) return;
         const now = Date.now();
-        if (now - lastOfferAt < 2000) return;
+        if (now - lastOfferAt < 8000) return;
+        makingOffer = true;
         lastOfferAt = now;
-        setStatus('Собеседник здесь...', 'wait');
-        const peer = createPc(true);
-        sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
-        await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
-        await waitIce(peer);
-        mqtt.publish({ t: 'offer', from: myClientId, sdp: peer.localDescription });
-        armConnectTimeout();
+        try {
+          setStatus('Собеседник здесь...', 'wait');
+          note('Готовлю соединение...');
+          const peer = createPc(true);
+          sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
+          await peer.setLocalDescription(await peer.createOffer({ offerToReceiveAudio: true }));
+          await waitIce(peer);
+          mqtt.publish({ t: 'offer', from: myClientId, sdp: peer.localDescription });
+          note('Жду ответ...');
+          armConnectTimeout();
+        } finally {
+          makingOffer = false;
+        }
       } else if (role === 'host' && msg.t === 'need-restart') {
         doIceRestart();
       } else if (role === 'guest' && msg.t === 'offer') {
@@ -1259,23 +1271,28 @@
           sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
         }
         try {
+          note('Принимаю приглашение...');
           await peer.setRemoteDescription(msg.sdp);
           await peer.setLocalDescription(await peer.createAnswer());
           await waitIce(peer);
           mqtt.publish({ t: 'answer', from: myClientId, sdp: peer.localDescription });
+          note('Ответ отправлен, соединяю...');
           armConnectTimeout();
         } catch {
-          // Reset signaling state cleanly if a stale offer collided.
           peer = createPc(false);
           sendStream.getTracks().forEach((t) => peer.addTrack(t, sendStream));
           await peer.setRemoteDescription(msg.sdp);
           await peer.setLocalDescription(await peer.createAnswer());
           await waitIce(peer);
           mqtt.publish({ t: 'answer', from: myClientId, sdp: peer.localDescription });
+          note('Ответ отправлен, соединяю...');
+          armConnectTimeout();
         }
       } else if (role === 'host' && msg.t === 'answer' && pc && pc.signalingState === 'have-local-offer') {
         try {
           await pc.setRemoteDescription(msg.sdp);
+          setStatus('Соединяю...', 'wait');
+          note('Ответ получен, подключаюсь...');
         } catch {}
       }
     }
@@ -1382,6 +1399,7 @@
       remoteMuted = false;
       wasConnected = false;
       lastOfferAt = 0;
+      makingOffer = false;
       iceRestartAttempts = 0;
       seenMsgIds.clear();
       role = '';
