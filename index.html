@@ -869,18 +869,74 @@
       position: fixed;
       left: 22px;
       bottom: 18px;
-      z-index: 3;
+      z-index: 5;
       font-size: 11px;
       font-weight: 400;
       letter-spacing: 0.03em;
       color: var(--pink);
       opacity: 0.08;
+      cursor: pointer;
       user-select: none;
       transition: opacity 1.1s var(--ease), text-shadow 1.1s var(--ease);
     }
     .easter:hover {
-      opacity: 0.55;
+      opacity: 0.6;
       text-shadow: 0 0 14px rgba(245, 184, 207, 0.55);
+    }
+
+    /* Ambient snow & heart particles canvas */
+    .fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Subtle top pastel-pink garland */
+    .garland {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 22px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 0 4%;
+      pointer-events: none;
+      z-index: 4;
+      border-top: 1px solid rgba(245, 184, 207, 0.08);
+      transition: opacity 0.6s var(--ease);
+    }
+    .garland.off {
+      opacity: 0;
+    }
+    .garland i {
+      position: relative;
+      display: block;
+      width: 4px;
+      height: 4px;
+      margin-top: 7px;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow: 0 0 10px rgba(245, 184, 207, 0.8), 0 0 22px rgba(245, 184, 207, 0.35);
+      animation: bulbGlow var(--d, 3.6s) ease-in-out var(--dl, 0s) infinite;
+    }
+    .garland i::before {
+      content: '';
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      width: 1px;
+      height: 7px;
+      background: rgba(245, 184, 207, 0.16);
+      transform: translateX(-50%);
+    }
+    @keyframes bulbGlow {
+      0%, 100% { opacity: 0.2; transform: scale(0.85); }
+      50% { opacity: 0.9; transform: scale(1.15); }
     }
 
     @media (max-width: 760px) {
@@ -901,6 +957,9 @@
   </style>
 </head>
 <body>
+  <canvas class="fx-canvas" id="fxCanvas"></canvas>
+  <div class="garland" id="garland"></div>
+
   <div class="shell">
     <main class="stage">
       <!-- Top bar -->
@@ -1075,6 +1134,11 @@
       <input type="range" id="rxThreshRange" min="0" max="60" step="2" value="14" style="width:100%;" />
     </div>
 
+    <label class="toggle-row">
+      <span>Новогодний режим</span>
+      <input type="checkbox" class="switch" id="festiveToggle" checked />
+    </label>
+
     <div>
       <div class="field-label"><span>Микрофон</span></div>
       <select id="micSelect"></select>
@@ -1086,7 +1150,7 @@
     </div>
   </div>
 
-  <div class="easter">Настенька я люблю тебя</div>
+  <div class="easter" id="easterNote">Настенька я люблю тебя</div>
 
   <!-- Anchor element keeps Chromium playing WebRTC remote voice stream inside AudioContext -->
   <audio id="remoteAudio" autoplay playsinline muted></audio>
@@ -1137,6 +1201,10 @@
     const rxThreshRange = $('rxThreshRange');
     const rxThreshVal = $('rxThreshVal');
     const txNoiseToggle = $('txNoiseToggle');
+    const festiveToggle = $('festiveToggle');
+    const fxCanvas = $('fxCanvas');
+    const garland = $('garland');
+    const easterNote = $('easterNote');
     const rxAiTag = $('rxAiTag');
     const txAiTag = $('txAiTag');
     const micSelect = $('micSelect');
@@ -1249,6 +1317,7 @@
           rxThreshVal.textContent = String(p.rxThresh);
         }
         if (typeof p.txNoise === 'boolean') txNoiseToggle.checked = p.txNoise;
+        if (typeof p.festive === 'boolean') festiveToggle.checked = p.festive;
         if (typeof p.mic === 'string') savedMicId = p.mic;
         if (typeof p.spk === 'string') savedSpkId = p.spk;
         if (typeof p.name === 'string') {
@@ -1266,6 +1335,7 @@
           rxNoise: rxNoiseToggle.checked,
           rxThresh: Number(rxThreshRange.value),
           txNoise: txNoiseToggle.checked,
+          festive: festiveToggle.checked,
           mic: micSelect.value || savedMicId,
           spk: spkSelect.value || savedSpkId,
           name: nameInput.value.trim().slice(0, 16),
@@ -2806,6 +2876,113 @@
     rxNoiseToggle.onchange = () => { wireRxGraph(); savePrefs(); };
     rxThreshRange.oninput = () => { rxThreshVal.textContent = rxThreshRange.value; savePrefs(); };
     txNoiseToggle.onchange = () => { wireTxGraph(); savePrefs(); };
+    festiveToggle.onchange = () => {
+      garland.classList.toggle('off', !festiveToggle.checked);
+      savePrefs();
+    };
+
+    // --- Festive snow + top garland + easter-egg hearts ---
+    (function initFestive() {
+      for (let i = 0; i < 14; i++) {
+        const bulb = document.createElement('i');
+        bulb.style.setProperty('--d', (2.8 + (i * 0.37) % 2.4).toFixed(2) + 's');
+        bulb.style.setProperty('--dl', (-((i * 0.73) % 3.5)).toFixed(2) + 's');
+        garland.appendChild(bulb);
+      }
+
+      const ctx = fxCanvas.getContext('2d');
+      let W = 0, H = 0, dpr = 1;
+      const resize = () => {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        fxCanvas.width = Math.round(W * dpr);
+        fxCanvas.height = Math.round(H * dpr);
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const flakes = Array.from({ length: 34 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.9 + Math.random() * 1.6,
+        vy: 0.16 + Math.random() * 0.36,
+        sway: 0.25 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2,
+        a: 0.08 + Math.random() * 0.24,
+      }));
+      const hearts = [];
+
+      const drawHeart = (x, y, s, rot, alpha) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(s, s);
+        ctx.beginPath();
+        ctx.moveTo(0, 0.3);
+        ctx.bezierCurveTo(0, 0, -0.5, -0.25, -0.5, -0.55);
+        ctx.bezierCurveTo(-0.5, -0.9, -0.1, -0.95, 0, -0.65);
+        ctx.bezierCurveTo(0.1, -0.95, 0.5, -0.9, 0.5, -0.55);
+        ctx.bezierCurveTo(0.5, -0.25, 0, 0, 0, 0.3);
+        ctx.fillStyle = `rgba(245, 184, 207, ${alpha.toFixed(3)})`;
+        ctx.fill();
+        ctx.restore();
+      };
+
+      easterNote.onclick = () => {
+        const rect = easterNote.getBoundingClientRect();
+        for (let i = 0; i < 14; i++) {
+          hearts.push({
+            x: rect.left + Math.random() * rect.width,
+            y: rect.top + 4,
+            vx: (Math.random() - 0.5) * 1.1,
+            vy: -(0.85 + Math.random() * 1.25),
+            size: 7 + Math.random() * 7,
+            rot: (Math.random() - 0.5) * 0.5,
+            vrot: (Math.random() - 0.5) * 0.02,
+            life: 0,
+            maxLife: 110 + Math.random() * 55,
+          });
+        }
+      };
+
+      const loop = (ms) => {
+        const t = ms * 0.001;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        if (festiveToggle.checked) {
+          for (const f of flakes) {
+            f.y += f.vy;
+            f.x += Math.sin(t * f.sway + f.phase) * 0.25;
+            if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+            if (f.x < -6) f.x = W + 6;
+            else if (f.x > W + 6) f.x = -6;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(252, 232, 240, ${f.a.toFixed(3)})`;
+            ctx.fill();
+          }
+        }
+
+        for (let i = hearts.length - 1; i >= 0; i--) {
+          const h = hearts[i];
+          h.life++;
+          if (h.life >= h.maxLife) { hearts.splice(i, 1); continue; }
+          const p = h.life / h.maxLife;
+          h.x += h.vx + Math.sin(t * 2.5 + i) * 0.22;
+          h.y += h.vy * (1 - p * 0.35);
+          h.rot += h.vrot;
+          const alpha = Math.sin(Math.min(1, p * 4) * Math.PI * 0.5) * (1 - p) * 0.78;
+          drawHeart(h.x, h.y, h.size, h.rot, alpha);
+        }
+
+        ctx.restore();
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    })();
 
     micSelect.onchange = () => { savedMicId = micSelect.value; savePrefs(); switchMic(micSelect.value); };
     spkSelect.onchange = async () => {
@@ -2822,6 +2999,7 @@
     };
 
     loadPrefs();
+    garland.classList.toggle('off', !festiveToggle.checked);
 
     window.addEventListener('beforeunload', (e) => {
       if (wasConnected && !peerHungUp) {
