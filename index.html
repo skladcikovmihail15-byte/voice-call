@@ -1134,7 +1134,7 @@
     </div>
   </div>
 
-  <div class="easter" id="easterNote">Настенька я люблю тебя <span class="easter-heart" id="easterHeart">♥</span></div>
+  <div class="easter" id="easterNote">Настенька я люблю тебя</div>
 
   <!-- Anchor element keeps Chromium playing WebRTC remote voice stream inside AudioContext -->
   <audio id="remoteAudio" autoplay playsinline muted></audio>
@@ -2924,11 +2924,7 @@
         ctx.fill();
       };
 
-      const drawBokehHeart = (x, y, size, rot, alpha) => {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(rot);
-        ctx.filter = 'blur(5px)';
+      const drawHeartPath = (size) => {
         const s = size / 16;
         ctx.scale(s, s);
         ctx.beginPath();
@@ -2940,36 +2936,102 @@
         ctx.bezierCurveTo(5.5, -12, 9, -9.8, 9, -5.5);
         ctx.bezierCurveTo(9, -0.5, 1, 4.5, 0, 6);
         ctx.closePath();
-        ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.42).toFixed(3)})`;
+      };
+
+      const drawBokehHeart = (x, y, size, rot, alpha) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.filter = 'blur(3.5px)';
+        drawHeartPath(size);
+        ctx.fillStyle = `rgba(245, 184, 207, ${(alpha * 0.55).toFixed(3)})`;
         ctx.fill();
         ctx.restore();
       };
 
-      const easterHeart = $('easterHeart');
-      easterNote.onclick = () => {
-        // Gentle double heartbeat on the small heart beside the text
-        easterHeart.classList.remove('beat');
-        void easterHeart.offsetWidth;
-        easterHeart.classList.add('beat');
+      let heroHeart = null;
 
-        // 4 large, soft out-of-focus bokeh hearts drifting up
+      const drawHeroHeart = (hh) => {
+        hh.age++;
+        if (hh.age < hh.delay) return;
+        const t = (hh.age - hh.delay) / hh.dur; // 0..1
+        if (t >= 1) { heroHeart = null; return; }
+
+        // Smooth rise + fade in (0..0.18), hold + 2 real heartbeats (0.18..0.82), soft fade out (0.82..1)
+        const fadeIn = Math.min(1, t / 0.16);
+        const fadeOut = t > 0.8 ? Math.max(0, (1 - t) / 0.2) : 1;
+        const alpha = fadeIn * fadeIn * fadeOut;
+        const rise = 1 - Math.pow(1 - Math.min(1, t / 0.22), 3);
+
+        // Realistic cardiac lub-dub cycle (~1.05s per beat)
+        const beatSec = ((hh.age - hh.delay) / 60) % 1.05;
+        let pulse = 0;
+        if (beatSec < 0.14) pulse = Math.sin((beatSec / 0.14) * Math.PI) * 0.16;         // "тук"
+        else if (beatSec > 0.22 && beatSec < 0.34) pulse = Math.sin(((beatSec - 0.22) / 0.12) * Math.PI) * 0.11; // "тук"
+
+        const x = hh.x;
+        const y = hh.startY - rise * 78;
+        const scale = (0.35 + rise * 0.65) * (1 + pulse);
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Soft glowing aura that expands with each lub-dub
+        const glowR = 54 * scale * (1 + pulse * 1.4);
+        const g = ctx.createRadialGradient(0, -4, 4, 0, -4, glowR);
+        g.addColorStop(0, `rgba(245, 184, 207, ${(alpha * (0.36 + pulse * 1.2)).toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(245, 184, 207, ${(alpha * 0.1).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(245, 184, 207, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, -4, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp velvet pastel-pink hero heart
+        ctx.save();
+        drawHeartPath(42 * scale);
+        const fill = ctx.createRadialGradient(0, -6, 1, 0, -2, 12);
+        fill.addColorStop(0, `rgba(252, 232, 240, ${(alpha * 0.96).toFixed(3)})`);
+        fill.addColorStop(1, `rgba(245, 184, 207, ${(alpha * 0.88).toFixed(3)})`);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+      };
+
+      easterNote.onclick = () => {
         const rect = easterNote.getBoundingClientRect();
-        for (let i = 0; i < 4; i++) {
+        const originX = rect.left + rect.width * 0.5;
+        const originY = rect.top;
+
+        // 1. Salute burst of soft pastel bokeh hearts fanning upward
+        for (let i = 0; i < 12; i++) {
+          const angle = -Math.PI * 0.82 + (i / 11) * Math.PI * 0.64 + (Math.random() - 0.5) * 0.15;
+          const speed = 1.6 + Math.random() * 1.9;
           hearts.push({
-            delay: i * 14,
-            x: rect.left + 20 + Math.random() * (rect.width - 20),
-            y: rect.top - 4,
-            vx: (Math.random() - 0.35) * 0.22,
-            vy: -(0.32 + Math.random() * 0.24),
-            swayAmp: 0.25 + Math.random() * 0.25,
-            swayFreq: 0.9 + Math.random() * 0.6,
-            phase: Math.random() * Math.PI * 2,
-            size: 26 + Math.random() * 18,
-            rot: (Math.random() - 0.5) * 0.28,
+            delay: Math.floor(Math.random() * 6),
+            x: originX + (Math.random() - 0.5) * 24,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            drag: 0.978,
+            size: 16 + Math.random() * 16,
+            rot: (Math.random() - 0.5) * 0.5,
+            vrot: (Math.random() - 0.5) * 0.015,
             life: 0,
-            maxLife: 240 + Math.random() * 70,
+            maxLife: 110 + Math.random() * 45,
           });
         }
+
+        // 2. Then a graceful hero heart emerges and beats "тук-тук... тук-тук..."
+        heroHeart = {
+          x: Math.max(90, originX),
+          startY: originY + 8,
+          delay: 26,
+          age: 0,
+          dur: 250,
+        };
       };
 
       const loop = (ms) => {
@@ -2997,15 +3059,17 @@
           h.life++;
           if (h.life >= h.maxLife) { hearts.splice(i, 1); continue; }
           const p = h.life / h.maxLife;
-          const easeIn = Math.min(1, p * 5);
-          const easeOut = Math.pow(1 - p, 1.6);
-          const alpha = easeIn * easeOut * 0.9;
-          const scale = 0.55 + Math.sin(Math.min(1, p * 3.5) * Math.PI * 0.5) * 0.45;
-          h.x += h.vx + Math.sin(t * h.swayFreq + h.phase) * h.swayAmp;
-          h.y += h.vy * (0.65 + easeOut * 0.35);
-          const tilt = h.rot + Math.sin(t * h.swayFreq + h.phase) * 0.14;
-          drawBokehHeart(h.x, h.y, h.size * scale, tilt, alpha);
+          const alpha = Math.min(1, p * 6) * Math.pow(1 - p, 1.5);
+          const scale = 0.55 + Math.sin(Math.min(1, p * 3) * Math.PI * 0.5) * 0.45;
+          h.vx *= h.drag;
+          h.vy = h.vy * h.drag + 0.008;
+          h.x += h.vx;
+          h.y += h.vy;
+          h.rot += h.vrot;
+          drawBokehHeart(h.x, h.y, h.size * scale, h.rot, alpha);
         }
+
+        if (heroHeart) drawHeroHeart(heroHeart);
 
         ctx.restore();
         requestAnimationFrame(loop);
