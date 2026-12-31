@@ -17,7 +17,7 @@
       --pink-mid: rgba(245, 184, 207, 0.56);
       --pink-low: rgba(245, 184, 207, 0.22);
       --pink-faint: rgba(245, 184, 207, 0.08);
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease: cubic-bezier(0.25, 0.85, 0.35, 1);
     }
 
     * { box-sizing: border-box; }
@@ -135,11 +135,11 @@
       justify-content: center;
       gap: 22px;
       text-align: center;
-      animation: fadeSlide 0.6s var(--ease) both;
+      animation: fadeSlide 0.85s var(--ease) both;
     }
 
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(18px) scale(0.97); filter: blur(6px); }
+      from { opacity: 0; transform: translateY(12px) scale(0.985); filter: blur(4px); }
       to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
     }
 
@@ -271,11 +271,11 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       box-shadow: inset 0 0 0 1px var(--pink-faint), 0 18px 44px rgba(0, 0, 0, 0.72);
-      animation: dockIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: dockIn 0.9s var(--ease) both;
     }
 
     @keyframes dockIn {
-      from { opacity: 0; transform: translateY(26px) scale(0.94); filter: blur(4px); }
+      from { opacity: 0; transform: translateY(16px) scale(0.97); filter: blur(3px); }
       to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
     }
 
@@ -295,16 +295,16 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: background 0.32s var(--ease), color 0.32s var(--ease), transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.32s var(--ease);
+      transition: background 0.5s var(--ease), color 0.5s var(--ease), transform 0.42s var(--ease), box-shadow 0.5s var(--ease);
     }
 
     .dock-btn:hover {
       background: var(--pink-faint);
-      transform: translateY(-1px);
+      transform: translateY(-0.5px);
     }
 
     .dock-btn:active {
-      transform: scale(0.94);
+      transform: scale(0.975);
     }
 
     .dock-btn.active {
@@ -326,14 +326,14 @@
       position: absolute;
       inset: 0;
       border-radius: 999px;
-      border: 1px solid rgba(245, 184, 207, 0.55);
+      border: 1px solid rgba(245, 184, 207, 0.38);
       pointer-events: none;
-      animation: muteRing 0.55s var(--ease) both;
+      animation: muteRing 0.95s var(--ease) both;
     }
 
     @keyframes muteRing {
-      from { opacity: 0.75; transform: scale(1); }
-      to { opacity: 0; transform: scale(1.22, 1.38); }
+      from { opacity: 0.48; transform: scale(1); }
+      to { opacity: 0; transform: scale(1.14, 1.24); }
     }
 
     .mic-ico {
@@ -341,15 +341,15 @@
       height: 15px;
       flex-shrink: 0;
       overflow: visible;
-      transition: opacity 0.38s var(--ease), transform 0.38s var(--ease);
+      transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
     }
     .mic-ico .mic-body {
-      transition: opacity 0.38s var(--ease);
+      transition: opacity 0.55s var(--ease);
     }
     .mic-ico .mic-slash {
       stroke-dasharray: 28;
       stroke-dashoffset: 28;
-      transition: stroke-dashoffset 0.44s var(--ease), opacity 0.32s var(--ease);
+      transition: stroke-dashoffset 0.68s var(--ease), opacity 0.52s var(--ease);
       opacity: 0;
     }
     .dock-btn.muted-on .mic-ico .mic-body {
@@ -382,7 +382,7 @@
       background: var(--pink);
       box-shadow: 0 0 10px var(--pink);
       transform: scale(0);
-      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 0.5s var(--ease);
     }
     .unread-dot.show {
       transform: scale(1);
@@ -427,10 +427,10 @@
         0 0 24px rgba(245, 184, 207, 0.06);
       cursor: pointer;
       transition:
-        background 0.42s var(--ease),
-        box-shadow 0.42s var(--ease),
-        transform 0.32s cubic-bezier(0.34, 1.4, 0.64, 1),
-        opacity 0.25s var(--ease);
+        background 0.6s var(--ease),
+        box-shadow 0.6s var(--ease),
+        transform 0.5s var(--ease),
+        opacity 0.4s var(--ease);
     }
     .btn-primary::before {
       content: '';
@@ -695,7 +695,7 @@
       line-height: 1.42;
       align-self: flex-start;
       transform-origin: bottom left;
-      animation: tgInLeft 0.34s cubic-bezier(0.18, 1.12, 0.32, 1) both;
+      animation: tgInLeft 0.52s var(--ease) both;
     }
 
     .chat-msg.me {
@@ -704,7 +704,7 @@
       color: var(--bg);
       align-self: flex-end;
       transform-origin: bottom right;
-      animation: tgInRight 0.34s cubic-bezier(0.18, 1.12, 0.32, 1) both;
+      animation: tgInRight 0.52s var(--ease) both;
     }
 
     /* Grouped consecutive messages from same sender */
@@ -868,7 +868,7 @@
       filter: blur(6px);
       pointer-events: none;
       z-index: 20;
-      transition: opacity 0.36s var(--ease), transform 0.44s var(--ease), filter 0.36s var(--ease);
+      transition: opacity 0.55s var(--ease), transform 0.62s var(--ease), filter 0.55s var(--ease);
     }
 
     .settings-sheet.open {
@@ -880,20 +880,20 @@
 
     .settings-sheet > * {
       opacity: 0;
-      transform: translateY(8px);
-      transition: opacity 0.38s var(--ease), transform 0.42s var(--ease);
+      transform: translateY(6px);
+      transition: opacity 0.52s var(--ease), transform 0.58s var(--ease);
     }
     .settings-sheet.open > * {
       opacity: 1;
       transform: translateY(0);
     }
-    .settings-sheet.open > *:nth-child(2) { transition-delay: 0.04s; }
-    .settings-sheet.open > *:nth-child(3) { transition-delay: 0.08s; }
-    .settings-sheet.open > *:nth-child(4) { transition-delay: 0.12s; }
-    .settings-sheet.open > *:nth-child(5) { transition-delay: 0.16s; }
-    .settings-sheet.open > *:nth-child(6) { transition-delay: 0.2s; }
-    .settings-sheet.open > *:nth-child(7) { transition-delay: 0.24s; }
-    .settings-sheet.open > *:nth-child(8) { transition-delay: 0.28s; }
+    .settings-sheet.open > *:nth-child(2) { transition-delay: 0.05s; }
+    .settings-sheet.open > *:nth-child(3) { transition-delay: 0.1s; }
+    .settings-sheet.open > *:nth-child(4) { transition-delay: 0.15s; }
+    .settings-sheet.open > *:nth-child(5) { transition-delay: 0.2s; }
+    .settings-sheet.open > *:nth-child(6) { transition-delay: 0.25s; }
+    .settings-sheet.open > *:nth-child(7) { transition-delay: 0.3s; }
+    .settings-sheet.open > *:nth-child(8) { transition-delay: 0.35s; }
 
     .sheet-title {
       font-size: 13px;
@@ -937,7 +937,7 @@
       height: 14px;
       border-radius: 50%;
       background: var(--pink);
-      transition: transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1), background 0.25s;
+      transition: transform 0.48s var(--ease), background 0.38s var(--ease);
     }
     .switch:checked {
       background: var(--pink);
